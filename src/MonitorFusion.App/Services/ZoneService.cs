@@ -34,6 +34,20 @@ public class ZoneService : IDisposable
     private static extern bool SetForegroundWindow(IntPtr hWnd);
 
     [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetAncestor(IntPtr hWnd, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder name, int max);
+
+    private const uint GA_ROOT = 2;
+
+    [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int vKey);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -223,6 +237,59 @@ public class ZoneService : IDisposable
             "Ctrl"  => (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0,
             _       => true // "None" — always snap
         };
+    }
+
+    // ── Keyboard: move the active window between zones ───────────────────────
+
+    /// <summary>
+    /// Moves the foreground window to the neighbouring zone in <paramref name="direction"/>.
+    /// A window that is not in a zone yet snaps into the zone under it. Monitors without a
+    /// layout count as one zone (their whole work area), so a window can hop onto them.
+    /// </summary>
+    public void MoveActiveWindow(ZoneDirection direction)
+    {
+        if (!_settings.Enabled) return;
+
+        var hwnd = GetForegroundWindow();
+        if (hwnd == IntPtr.Zero) return;
+        hwnd = GetAncestor(hwnd, GA_ROOT);
+
+        // Never move the desktop, the taskbar or this app's own windows.
+        GetWindowThreadProcessId(hwnd, out uint pid);
+        if (pid == (uint)Environment.ProcessId) return;
+        var cls = new System.Text.StringBuilder(64);
+        GetClassName(hwnd, cls, cls.Capacity);
+        if (cls.ToString() is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return;
+
+        if (!WindowPlacementHelper.TryGetVisibleRect(hwnd, out var visible)) return;
+
+        var zones = GetAllZoneRects(_monitorService.GetAllMonitors());
+        int target = ZoneNavigator.FindTarget(visible, zones, direction);
+        if (target < 0) return;
+
+        var z = zones[target];
+        WindowPlacementHelper.MoveToVisibleRect(hwnd, z.Left, z.Top, z.Width, z.Height);
+    }
+
+    /// <summary>Every zone of every monitor in physical pixels (whole work area for monitors without zones).</summary>
+    internal List<ScreenRect> GetAllZoneRects(List<MonitorInfo> monitors)
+    {
+        var result = new List<ScreenRect>();
+        foreach (var monitor in monitors)
+        {
+            var layout = GetLayoutForMonitor(monitor, monitors);
+            if (layout == null || layout.Zones.Count == 0)
+            {
+                result.Add(monitor.WorkArea);
+                continue;
+            }
+            foreach (var zone in layout.Zones)
+            {
+                var (l, t, w, h) = zone.ToPixels(monitor.WorkArea);
+                result.Add(new ScreenRect { Left = l, Top = t, Right = l + w, Bottom = t + h });
+            }
+        }
+        return result;
     }
 
     // ── Zone taskbar management ────────────────────────────────────────────────

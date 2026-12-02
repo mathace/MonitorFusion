@@ -147,6 +147,10 @@ public class HotkeyViewModel
         "RestoreWindowPositions" => "Restore window positions",
         "NextWallpaper" => "Next wallpaper",
         "ToggleFocusMode" => "Turn focus mode on or off",
+        "MoveToZoneLeft" => "Move window to the zone on the left",
+        "MoveToZoneRight" => "Move window to the zone on the right",
+        "MoveToZoneUp" => "Move window to the zone above",
+        "MoveToZoneDown" => "Move window to the zone below",
         _ => Binding.Action
     };
 

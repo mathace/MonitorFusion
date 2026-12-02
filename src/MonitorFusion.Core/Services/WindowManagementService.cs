@@ -473,6 +473,20 @@ public class WindowManagementService
         SetForegroundWindow(hwnd);
     }
 
+    /// <summary>Maximizes the active window on the monitor it is on.</summary>
+    public void MaximizeActiveWindow()
+    {
+        var hwnd = GetForegroundWindow();
+        if (hwnd != IntPtr.Zero) ShowWindow(hwnd, SW_MAXIMIZE);
+    }
+
+    /// <summary>Minimizes the active window.</summary>
+    public void MinimizeActiveWindow()
+    {
+        var hwnd = GetForegroundWindow();
+        if (hwnd != IntPtr.Zero) ShowWindow(hwnd, SW_MINIMIZE);
+    }
+
     /// <summary>
     /// Centers the active window on its current monitor's work area.
     /// </summary>

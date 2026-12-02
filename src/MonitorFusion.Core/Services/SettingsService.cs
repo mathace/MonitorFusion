@@ -43,6 +43,11 @@ public class SettingsService
                 var json = File.ReadAllText(_settingsPath);
                 _cached = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions)
                           ?? new AppSettings();
+
+                // Hotkeys added in newer versions appear with their default shortcut.
+                _cached.Hotkeys ??= new HotkeySettings();
+                if (_cached.Hotkeys.AddMissingDefaults())
+                    Save(_cached);
             }
             else
             {
