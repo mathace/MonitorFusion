@@ -9,8 +9,56 @@ public class ZoneLayout
 {
     public string Id { get; set; } = Guid.NewGuid().ToString();
     public string Name { get; set; } = "Custom Layout";
+
+    /// <summary>GDI device name (e.g. \\.\DISPLAY1). Can be renumbered by Windows; kept for old settings.</summary>
     public string MonitorDeviceId { get; set; } = string.Empty;
+
+    /// <summary>Device interface path of the monitor (see <see cref="MonitorInfo.StableId"/>).</summary>
+    public string MonitorStableId { get; set; } = string.Empty;
+
+    /// <summary>EDID hardware ID of the monitor (see <see cref="MonitorInfo.HardwareId"/>).</summary>
+    public string MonitorHardwareId { get; set; } = string.Empty;
+
     public List<ZoneDefinition> Zones { get; set; } = new();
+
+    /// <summary>Records which monitor this layout belongs to, using every identifier available.</summary>
+    public void AssignTo(MonitorInfo monitor)
+    {
+        MonitorDeviceId   = monitor.DeviceId;
+        MonitorStableId   = monitor.StableId;
+        MonitorHardwareId = monitor.HardwareId;
+    }
+
+    /// <summary>
+    /// Finds the layout saved for <paramref name="monitor"/>. Tries the stable device path
+    /// first, then the hardware ID (only when exactly one connected monitor has it, so two
+    /// identical monitors are not confused), then the legacy GDI device name for layouts
+    /// saved before stable IDs existed.
+    /// </summary>
+    public static ZoneLayout? FindFor(IEnumerable<ZoneLayout> layouts, MonitorInfo monitor,
+        IReadOnlyCollection<MonitorInfo> connected)
+    {
+        var list = layouts as IList<ZoneLayout> ?? layouts.ToList();
+
+        if (!string.IsNullOrEmpty(monitor.StableId))
+        {
+            var byStable = list.FirstOrDefault(l =>
+                string.Equals(l.MonitorStableId, monitor.StableId, StringComparison.OrdinalIgnoreCase));
+            if (byStable != null) return byStable;
+        }
+
+        if (!string.IsNullOrEmpty(monitor.HardwareId) &&
+            connected.Count(m => string.Equals(m.HardwareId, monitor.HardwareId,
+                StringComparison.OrdinalIgnoreCase)) == 1)
+        {
+            var byHardware = list.FirstOrDefault(l =>
+                string.Equals(l.MonitorHardwareId, monitor.HardwareId, StringComparison.OrdinalIgnoreCase));
+            if (byHardware != null) return byHardware;
+        }
+
+        return list.FirstOrDefault(l =>
+            string.IsNullOrEmpty(l.MonitorStableId) && l.MonitorDeviceId == monitor.DeviceId);
+    }
 }
 
 /// <summary>
@@ -34,23 +82,25 @@ public class ZoneDefinition
     public double HeightPct { get; set; }
 
     /// <summary>
-    /// Converts this zone to absolute screen pixel coordinates for the given monitor bounds.
+    /// Converts this zone to absolute screen pixel coordinates inside <paramref name="area"/>
+    /// (normally the monitor's work area, so zones stay clear of the taskbar).
+    /// Edges are rounded independently, so adjacent zones share an edge with no gap or overlap.
     /// </summary>
-    public (int Left, int Top, int Width, int Height) ToPixels(ScreenRect monitorBounds)
+    public (int Left, int Top, int Width, int Height) ToPixels(ScreenRect area)
     {
-        int left   = monitorBounds.Left + (int)(LeftPct  * monitorBounds.Width);
-        int top    = monitorBounds.Top  + (int)(TopPct   * monitorBounds.Height);
-        int width  = (int)(WidthPct  * monitorBounds.Width);
-        int height = (int)(HeightPct * monitorBounds.Height);
-        return (left, top, width, height);
+        int left   = area.Left + (int)Math.Round(LeftPct * area.Width);
+        int top    = area.Top  + (int)Math.Round(TopPct  * area.Height);
+        int right  = area.Left + (int)Math.Round((LeftPct + WidthPct)  * area.Width);
+        int bottom = area.Top  + (int)Math.Round((TopPct  + HeightPct) * area.Height);
+        return (left, top, right - left, bottom - top);
     }
 
     /// <summary>
-    /// Returns true if the given screen point is inside this zone on the specified monitor.
+    /// Returns true if the given screen point is inside this zone within <paramref name="area"/>.
     /// </summary>
-    public bool HitTest(int screenX, int screenY, ScreenRect monitorBounds)
+    public bool HitTest(int screenX, int screenY, ScreenRect area)
     {
-        var (left, top, width, height) = ToPixels(monitorBounds);
+        var (left, top, width, height) = ToPixels(area);
         return screenX >= left && screenX < left + width
             && screenY >= top  && screenY < top  + height;
     }

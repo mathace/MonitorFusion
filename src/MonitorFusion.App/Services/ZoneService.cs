@@ -31,10 +31,6 @@ public class ZoneService : IDisposable
     private static extern bool GetCursorPos(out POINT lpPoint);
 
     [DllImport("user32.dll")]
-    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter,
-        int X, int Y, int cx, int cy, uint uFlags);
-
-    [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
 
     [DllImport("user32.dll")]
@@ -49,9 +45,6 @@ public class ZoneService : IDisposable
     private const uint EVENT_SYSTEM_MOVESIZESTART = 0x000A;
     private const uint EVENT_SYSTEM_MOVESIZEEND   = 0x000B;
     private const uint WINEVENT_OUTOFCONTEXT       = 0;
-    private const uint SWP_NOZORDER    = 0x0004;
-    private const uint SWP_NOACTIVATE  = 0x0010;
-    private const uint SWP_SHOWWINDOW  = 0x0040;
     private const int  VK_SHIFT = 0x10;
     private const int  VK_CONTROL = 0x11;
 
@@ -61,6 +54,10 @@ public class ZoneService : IDisposable
     private IntPtr _draggingHwnd;
     private ZoneDefinition? _hoveredZone;
     private MonitorInfo? _hoveredMonitor;
+
+    // Monitor list captured when a drag starts. Enumerating monitors touches the registry,
+    // so it must not run on every 16 ms tick of the cursor timer.
+    private List<MonitorInfo> _dragMonitors = new();
 
     // ── Overlay & taskbar windows ──────────────────────────────────────────────
     private readonly Dictionary<string, ZoneOverlayWindow>  _overlays  = new();
@@ -153,9 +150,10 @@ public class ZoneService : IDisposable
         _cursorTimer.Tick += UpdateCursorHighlight;
         _cursorTimer.Start();
 
-        foreach (var monitor in _monitorService.GetAllMonitors())
+        _dragMonitors = _monitorService.GetAllMonitors();
+        foreach (var monitor in _dragMonitors)
         {
-            var layout = GetLayoutForMonitor(monitor.DeviceId);
+            var layout = GetLayoutForMonitor(monitor, _dragMonitors);
             if (layout == null || layout.Zones.Count == 0) continue;
 
             if (!_overlays.TryGetValue(monitor.DeviceId, out var overlay))
@@ -180,14 +178,14 @@ public class ZoneService : IDisposable
         ZoneDefinition? newZone    = null;
         MonitorInfo?    newMonitor = null;
 
-        foreach (var monitor in _monitorService.GetAllMonitors())
+        foreach (var monitor in _dragMonitors)
         {
-            var layout = GetLayoutForMonitor(monitor.DeviceId);
+            var layout = GetLayoutForMonitor(monitor, _dragMonitors);
             if (layout == null) continue;
 
             foreach (var zone in layout.Zones)
             {
-                if (zone.HitTest(pt.X, pt.Y, monitor.Bounds))
+                if (zone.HitTest(pt.X, pt.Y, monitor.WorkArea))
                 {
                     newZone    = zone;
                     newMonitor = monitor;
@@ -212,9 +210,8 @@ public class ZoneService : IDisposable
 
     private void SnapToZone(IntPtr hwnd, ZoneDefinition zone, MonitorInfo monitor)
     {
-        var (left, top, width, height) = zone.ToPixels(monitor.Bounds);
-        SetWindowPos(hwnd, IntPtr.Zero, left, top, width, height,
-            SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        var (left, top, width, height) = zone.ToPixels(monitor.WorkArea);
+        WindowPlacementHelper.MoveToVisibleRect(hwnd, left, top, width, height);
         SetForegroundWindow(hwnd);
     }
 
@@ -233,9 +230,10 @@ public class ZoneService : IDisposable
     private void RefreshTaskbars()
     {
         CloseAllTaskbars();
-        foreach (var monitor in _monitorService.GetAllMonitors())
+        var monitors = _monitorService.GetAllMonitors();
+        foreach (var monitor in monitors)
         {
-            var layout = GetLayoutForMonitor(monitor.DeviceId);
+            var layout = GetLayoutForMonitor(monitor, monitors);
             if (layout == null || layout.Zones.Count == 0) continue;
 
             foreach (var zone in layout.Zones)
@@ -255,8 +253,8 @@ public class ZoneService : IDisposable
 
     // ── Helpers ────────────────────────────────────────────────────────────────
 
-    private ZoneLayout? GetLayoutForMonitor(string deviceId)
-        => _settings.Layouts.FirstOrDefault(l => l.MonitorDeviceId == deviceId);
+    private ZoneLayout? GetLayoutForMonitor(MonitorInfo monitor, IReadOnlyCollection<MonitorInfo> connected)
+        => ZoneLayout.FindFor(_settings.Layouts, monitor, connected);
 
     private bool HasAnyLayout()
         => _settings.Layouts.Any(l => l.Zones.Count > 0);

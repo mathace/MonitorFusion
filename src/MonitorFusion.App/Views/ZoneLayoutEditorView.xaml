@@ -92,6 +92,18 @@
                                 Margin="0,0,8,8" Tag="Ultrawide" Click="Preset_Click"/>
                         <Button Content="Focus + Sides" Style="{StaticResource ModernButton}"
                                 Margin="0,0,8,8" Tag="FocusSides" Click="Preset_Click"/>
+                        <Button Content="4 Columns ▥" Style="{StaticResource ModernButton}"
+                                Margin="0,0,8,8" Tag="FourCols" Click="Preset_Click"
+                                ToolTip="Four equal columns (1920 px each on 7680×2160)"/>
+                        <Button Content="Main + Side" Style="{StaticResource ModernButton}"
+                                Margin="0,0,8,8" Tag="MainSide" Click="Preset_Click"
+                                ToolTip="Two thirds + one third"/>
+                        <Button Content="Grid 3×2 ⊞" Style="{StaticResource ModernButton}"
+                                Margin="0,0,8,8" Tag="Grid3x2" Click="Preset_Click"
+                                ToolTip="Three columns, two rows"/>
+                        <Button Content="Center + Stacked Sides" Style="{StaticResource ModernButton}"
+                                Margin="0,0,8,8" Tag="CenterStacked" Click="Preset_Click"
+                                ToolTip="Centered half-width focus zone, sides split top/bottom"/>
                         <Button Content="+ Custom Zone" Style="{StaticResource ModernButton}"
                                 Margin="0,0,8,8" Click="AddCustomZone_Click"/>
                     </WrapPanel>

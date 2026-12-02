@@ -8,6 +8,17 @@ public class MonitorInfo
     /// <summary>Unique device identifier (e.g., \\.\DISPLAY1)</summary>
     public string DeviceId { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Device interface path of the physical monitor, e.g.
+    /// \\?\DISPLAY#SAM7174#5&amp;1a2b3c&amp;0&amp;UID4352#{e6f07b5f-...}. Unlike <see cref="DeviceId"/>
+    /// it does not change when Windows renumbers displays (wake from sleep, replug).
+    /// Empty when it could not be read.
+    /// </summary>
+    public string StableId { get; set; } = string.Empty;
+
+    /// <summary>EDID hardware ID taken from <see cref="StableId"/> (e.g. "SAM7174"); empty if unknown.</summary>
+    public string HardwareId { get; set; } = string.Empty;
+
     /// <summary>Human-friendly name (e.g., "Dell U2723QE")</summary>
     public string FriendlyName { get; set; } = string.Empty;
 

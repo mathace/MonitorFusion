@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using MonitorFusion.App.Services;
 using MonitorFusion.Core.Models;
 
 namespace MonitorFusion.App.Views;
@@ -28,15 +29,12 @@ public partial class FadingWindow : Window
         InitializeComponent();
 
         MonitorId = monitor.DeviceId;
-
-        // Position over the entire monitor
-        Left = monitor.Bounds.Left;
-        Top = monitor.Bounds.Top;
-        Width = monitor.Bounds.Width;
-        Height = monitor.Bounds.Height;
-        
         Opacity = settings.Opacity;
     }
+
+    /// <summary>Covers the whole monitor. Call after Show (needs a window handle).</summary>
+    public void PlaceOverMonitor(MonitorInfo monitor)
+        => PhysicalPlacement.Place(this, monitor.Bounds);
 
     protected override void OnSourceInitialized(EventArgs e)
     {

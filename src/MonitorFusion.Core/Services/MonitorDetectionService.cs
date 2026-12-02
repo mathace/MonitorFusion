@@ -200,6 +200,15 @@ public class MonitorDetectionService
                         // the real monitor name stored by the hardware.
                         if (monitor.FriendlyName == "Generic PnP Monitor")
                         {
+                            // Querying \\.\DISPLAYn returns the monitor device itself, so its
+                            // DeviceID ("MONITOR\SAM73D0\{...}\0004") already points at the EDID.
+                            var edidName = GetMonitorNameFromEdid(adapterDevice.DeviceID);
+                            if (!string.IsNullOrWhiteSpace(edidName))
+                                monitor.FriendlyName = edidName;
+                        }
+
+                        if (monitor.FriendlyName == "Generic PnP Monitor")
+                        {
                             var monitorDeviceReg = new DISPLAY_DEVICE();
                             monitorDeviceReg.cb = Marshal.SizeOf(typeof(DISPLAY_DEVICE));
                             // Call without EDD_GET_DEVICE_INTERFACE_NAME to get the registry-style device ID
@@ -214,6 +223,17 @@ public class MonitorDetectionService
                     else
                     {
                         monitor.FriendlyName = $"Display {index}";
+                    }
+
+                    // Stable identity: the monitor's device interface path survives the
+                    // \\.\DISPLAYn renumbering Windows does on wake or replug.
+                    var interfaceDevice = new DISPLAY_DEVICE();
+                    interfaceDevice.cb = Marshal.SizeOf(typeof(DISPLAY_DEVICE));
+                    if (EnumDisplayDevices(monitorInfoEx.szDevice, 0, ref interfaceDevice, EDD_GET_DEVICE_INTERFACE_NAME)
+                        && !string.IsNullOrWhiteSpace(interfaceDevice.DeviceID))
+                    {
+                        monitor.StableId   = interfaceDevice.DeviceID;
+                        monitor.HardwareId = ParseHardwareId(interfaceDevice.DeviceID);
                     }
 
                     // Get refresh rate and color depth from current display settings
@@ -312,13 +332,24 @@ public class MonitorDetectionService
     }
 
     /// <summary>
+    /// Extracts the EDID hardware ID from a device interface path:
+    /// "\\?\DISPLAY#SAM7174#5&amp;...#{guid}" → "SAM7174".
+    /// </summary>
+    internal static string ParseHardwareId(string interfacePath)
+    {
+        var parts = interfacePath.Split('#');
+        return parts.Length >= 3 ? parts[1] : string.Empty;
+    }
+
+    /// <summary>
     /// Reads the monitor model name from its EDID block stored in the Windows registry.
     /// Falls back to this when EnumDisplayDevices only returns "Generic PnP Monitor".
     ///
     /// deviceId is in the format from EnumDisplayDevices (no EDD_GET_DEVICE_INTERFACE_NAME flag):
     ///   "MONITOR\HPN3385\{4d36e96e-e325-11ce-bfc1-08002be10318}\0001"
     /// The instance key in the actual registry uses a different format, so we enumerate
-    /// all instances under HKLM\...\MONITOR\{hardwareId}\ instead of using the literal path.
+    /// all instances under HKLM\...\Enum\DISPLAY\{hardwareId}\ (where Windows 10/11 keep
+    /// the EDID) and, for older systems, HKLM\...\Enum\MONITOR\{hardwareId}\.
     /// </summary>
     private static string? GetMonitorNameFromEdid(string deviceId)
     {
@@ -330,7 +361,16 @@ public class MonitorDetectionService
         string hardwareId = parts[1];
         if (string.IsNullOrEmpty(hardwareId) || hardwareId == "Default_Monitor") return null;
 
-        string hardwareKeyPath = $@"SYSTEM\CurrentControlSet\Enum\MONITOR\{hardwareId}";
+        foreach (var enumerator in new[] { "DISPLAY", "MONITOR" })
+        {
+            var name = ReadEdidName($@"SYSTEM\CurrentControlSet\Enum\{enumerator}\{hardwareId}");
+            if (!string.IsNullOrWhiteSpace(name)) return name;
+        }
+        return null;
+    }
+
+    private static string? ReadEdidName(string hardwareKeyPath)
+    {
         try
         {
             using var hardwareKey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(hardwareKeyPath);

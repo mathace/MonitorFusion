@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using MonitorFusion.App.Services;
 using MonitorFusion.Core.Models;
 
 namespace MonitorFusion.App.Views;
@@ -55,8 +56,9 @@ public partial class ZoneTaskbarWindow : Window
 
         ZoneNameLabel.Text = string.IsNullOrEmpty(zone.Name) ? "Zone" : zone.Name;
 
-        // Position at bottom of zone
-        PositionWindow();
+        // Position at bottom of zone (needs the window handle, so after creation/show)
+        SourceInitialized += (_, _) => PositionWindow();
+        Loaded            += (_, _) => PositionWindow();
 
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         _refreshTimer.Tick += (_, _) => RefreshWindows();
@@ -66,16 +68,15 @@ public partial class ZoneTaskbarWindow : Window
 
     private void PositionWindow()
     {
-        var (left, top, width, height) = _zone.ToPixels(_monitor.Bounds);
-        Left   = left;
-        Top    = top + height - 36;   // stick to bottom of zone
-        Width  = width;
+        var (left, top, width, height) = _zone.ToPixels(_monitor.WorkArea);
+        int barHeight = (int)Math.Round(36 * PhysicalPlacement.Scale(_monitor)); // 36 DIP
+        PhysicalPlacement.Place(this, left, top + height - barHeight, width, barHeight); // stick to bottom of zone
     }
 
     private void RefreshWindows()
     {
         var windows = new List<(IntPtr hwnd, string title)>();
-        var (zLeft, zTop, zWidth, zHeight) = _zone.ToPixels(_monitor.Bounds);
+        var (zLeft, zTop, zWidth, zHeight) = _zone.ToPixels(_monitor.WorkArea);
         int zRight  = zLeft + zWidth;
         int zBottom = zTop  + zHeight;
 

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
+using MonitorFusion.App.Services;
 using MonitorFusion.Core.Models;
 
 namespace MonitorFusion.App.Views;
@@ -71,13 +72,12 @@ public partial class ZoneOverlayWindow : Window
         _monitor = monitor;
         _zones   = zones;
 
-        Left   = monitor.Bounds.Left;
-        Top    = monitor.Bounds.Top;
-        Width  = monitor.Bounds.Width;
-        Height = monitor.Bounds.Height;
+        // Bounds are physical pixels; WPF sizes are DIPs. Place via Win32, draw in DIPs.
+        PhysicalPlacement.Place(this, monitor.Bounds);
+        Show();
+        PhysicalPlacement.Place(this, monitor.Bounds);
 
         DrawZones();
-        Show();
     }
 
     /// <summary>
@@ -102,7 +102,7 @@ public partial class ZoneOverlayWindow : Window
     {
         if (_monitor == null) return null;
         foreach (var zone in _zones)
-            if (zone.HitTest(screenX, screenY, _monitor.Bounds))
+            if (zone.HitTest(screenX, screenY, _monitor.WorkArea))
                 return zone;
         return null;
     }
@@ -116,14 +116,19 @@ public partial class ZoneOverlayWindow : Window
 
         if (_monitor == null) return;
 
+        double scale = PhysicalPlacement.Scale(_monitor);
+
         for (int i = 0; i < _zones.Count; i++)
         {
             var zone = _zones[i];
 
-            double x = zone.LeftPct  * Width;
-            double y = zone.TopPct   * Height;
-            double w = zone.WidthPct * Width;
-            double h = zone.HeightPct * Height;
+            // Zone rect in physical pixels within the work area, relative to this window
+            // (which covers the whole monitor), converted to DIPs.
+            var (pl, pt, pw, ph) = zone.ToPixels(_monitor.WorkArea);
+            double x = (pl - _monitor.Bounds.Left) / scale;
+            double y = (pt - _monitor.Bounds.Top)  / scale;
+            double w = pw / scale;
+            double h = ph / scale;
 
             const double pad = 4;
 
