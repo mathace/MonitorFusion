@@ -126,6 +126,12 @@ public class ZoneSettings
     public string TriggerModifier { get; set; } = "None";
 
     /// <summary>
+    /// Space between snapped windows and around the work-area edges, in DIPs (scaled by each
+    /// monitor's DPI, so it looks the same on a 150% and a 100% display). 0 = windows touch.
+    /// </summary>
+    public int ZoneGap { get; set; } = 0;
+
+    /// <summary>
     /// Key that stretches a dragged window over several zones: Ctrl, or Shift when Ctrl is
     /// already the activation key.
     /// </summary>

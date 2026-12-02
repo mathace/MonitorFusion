@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using MonitorFusion.Core.Models;
+using MonitorFusion.Core.Services;
 using Wpf.Ui.Controls;
 using Button = System.Windows.Controls.Button;
 using TextBlock = System.Windows.Controls.TextBlock;
@@ -36,7 +37,7 @@ public partial class ZoneLayoutEditorView : UserControl
     private MonitorInfo? _selectedMonitor;
     // The mutable zone list for the selected monitor (being edited)
     private List<ZoneDefinition> _currentZones = new();
-    private bool _loading;
+    private bool _loading = true; // controls raise change events while the page is built
 
     public ZoneLayoutEditorView()
     {
@@ -60,6 +61,7 @@ public partial class ZoneLayoutEditorView : UserControl
         EnabledCheck.IsChecked  = _settings.Enabled;
         OverlayCheck.IsChecked  = _settings.ShowOverlayOnDrag;
         TaskbarsCheck.IsChecked = _settings.ShowZoneTaskbars;
+        GapSlider.Value         = _settings.ZoneGap;
 
         foreach (ComboBoxItem item in TriggerCombo.Items)
         {
@@ -272,7 +274,9 @@ public partial class ZoneLayoutEditorView : UserControl
         PreviewCanvas.Width  = previewW;
         PreviewCanvas.Height = previewH;
 
-        const double pad = 3;
+        // Same spacing as the real snap (gap scaled down to the preview), at least a hairline.
+        double gapPreview = ZoneGap.ToPixels(_settings.ZoneGap, _selectedMonitor) * previewW / monW;
+        double pad = Math.Max(3, gapPreview / 2);
 
         if (_currentZones.Count == 0)
         {
@@ -461,6 +465,7 @@ public partial class ZoneLayoutEditorView : UserControl
         SaveGlobalSettings();
         App.ZoneService.ReloadSettings();
         UpdateSpanHint();
+        DrawPreview();
     }
 
     private void UpdateSpanHint()
@@ -492,6 +497,7 @@ public partial class ZoneLayoutEditorView : UserControl
         appSettings.Zones.Enabled          = EnabledCheck.IsChecked == true;
         appSettings.Zones.ShowOverlayOnDrag = OverlayCheck.IsChecked == true;
         appSettings.Zones.ShowZoneTaskbars  = TaskbarsCheck.IsChecked == true;
+        appSettings.Zones.ZoneGap           = (int)GapSlider.Value;
         appSettings.Zones.TriggerModifier   =
             (TriggerCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "None";
         App.SettingsService.Save(appSettings);
