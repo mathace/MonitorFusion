@@ -6,10 +6,32 @@ namespace MonitorFusion.App.Views;
 
 public partial class WindowLayoutsView : UserControl
 {
+    private bool _loading;
+
     public WindowLayoutsView()
     {
         InitializeComponent();
+        LoadAutoRestore();
         LoadLayouts();
+    }
+
+    private void LoadAutoRestore()
+    {
+        _loading = true;
+        AutoRestoreCheck.IsChecked = App.SettingsService.Load().DisplayRestore.Enabled;
+        AutoRestoreLogHint.Text = "Log: " + System.IO.Path.Combine(
+            System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData),
+            "MonitorFusion", "logs", "display-restore.log");
+        _loading = false;
+    }
+
+    private void AutoRestore_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var settings = App.SettingsService.Load();
+        settings.DisplayRestore.Enabled = AutoRestoreCheck.IsChecked == true;
+        App.SettingsService.Save(settings);
+        App.DisplayRestoreService.ReloadSettings();
     }
 
     private void LoadLayouts()

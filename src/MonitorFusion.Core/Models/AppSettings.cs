@@ -32,6 +32,27 @@ public class AppSettings
 
     /// <summary>Zone layout settings — virtual monitor splitting</summary>
     public ZoneSettings Zones { get; set; } = new();
+
+    /// <summary>Put windows back after a monitor sleeps/wakes or is replugged.</summary>
+    public DisplayRestoreSettings DisplayRestore { get; set; } = new();
+}
+
+public class DisplayRestoreSettings
+{
+    /// <summary>
+    /// Remember where windows are and move them back when a known monitor arrangement
+    /// returns (e.g. a large monitor that disconnects while asleep).
+    /// </summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>How often window positions are recorded while the display setup is stable.</summary>
+    public int SnapshotIntervalSeconds { get; set; } = 5;
+
+    /// <summary>
+    /// How long the display setup must stay unchanged after a change before windows are
+    /// restored. Monitors can connect and disconnect several times while waking.
+    /// </summary>
+    public int SettleDelayMs { get; set; } = 2500;
 }
 
 public class GeneralSettings
