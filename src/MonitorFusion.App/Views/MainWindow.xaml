@@ -24,10 +24,11 @@
                         ToolTipText="MonitorFusion"
                         TrayMouseDoubleClick="TrayIcon_DoubleClick">
             <tb:TaskbarIcon.ContextMenu>
-                <ContextMenu>
+                <ContextMenu Opened="TrayMenu_Opened">
                     <MenuItem Header="Open MonitorFusion" Click="ShowSettings_Click" FontWeight="SemiBold" />
                     <Separator />
                     <MenuItem Header="Monitors" x:Name="MonitorsMenu" Click="MonitorsMenu_Click" />
+                    <MenuItem Header="Display" x:Name="DisplayMenu" />
                     <MenuItem Header="Wallpaper">
                         <MenuItem Header="Next random wallpaper" Click="NextWallpaper_Click" />
                     </MenuItem>

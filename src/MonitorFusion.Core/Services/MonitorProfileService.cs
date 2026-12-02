@@ -218,6 +218,60 @@ public class MonitorProfileService
             : (false, $"Could not commit layout (error {commit}).");
     }
 
+    /// <summary>Asks Windows whether a mode would be accepted, without changing anything (CDS_TEST).</summary>
+    public bool TestMode(string deviceId, int width, int height, int refreshRate)
+    {
+        if (!_monitorService.GetCurrentDisplayConfig(deviceId, out var devMode)) return false;
+        devMode.dmPelsWidth = width;
+        devMode.dmPelsHeight = height;
+        devMode.dmDisplayFrequency = refreshRate;
+        devMode.dmFields = MonitorDetectionService.DM_PELSWIDTH | MonitorDetectionService.DM_PELSHEIGHT |
+                           MonitorDetectionService.DM_DISPLAYFREQUENCY;
+        return MonitorDetectionService.ChangeDisplaySettingsEx(
+            deviceId, ref devMode, IntPtr.Zero, MonitorDetectionService.CDS_TEST, IntPtr.Zero) == 0;
+    }
+
+    /// <summary>
+    /// Changes one monitor's resolution and refresh rate and keeps the arrangement intact:
+    /// monitors to its right (or below it) move by the change in width (or height), so a
+    /// narrower G9 does not leave a gap before the monitor next to it. Applied as one batch.
+    /// </summary>
+    public (bool Success, string Message) ChangeResolution(
+        MonitorInfo target, int width, int height, int refreshRate, IReadOnlyList<MonitorInfo> allMonitors)
+    {
+        if (!_monitorService.GetCurrentDisplayConfig(target.DeviceId, out var devMode))
+            return (false, $"Monitor '{target.FriendlyName}' is not currently connected.");
+
+        int dx = width - target.Bounds.Width, dy = height - target.Bounds.Height;
+        uint flags = MonitorDetectionService.CDS_UPDATEREGISTRY | MonitorDetectionService.CDS_NORESET;
+
+        devMode.dmPelsWidth = width;
+        devMode.dmPelsHeight = height;
+        devMode.dmDisplayFrequency = refreshRate;
+        devMode.dmFields = MonitorDetectionService.DM_PELSWIDTH | MonitorDetectionService.DM_PELSHEIGHT |
+                           MonitorDetectionService.DM_DISPLAYFREQUENCY | MonitorDetectionService.DM_POSITION;
+        int result = MonitorDetectionService.ChangeDisplaySettingsEx(target.DeviceId, ref devMode, IntPtr.Zero, flags, IntPtr.Zero);
+        if (result != 0)
+            return (false, result == -2
+                ? $"{width} × {height} at {refreshRate} Hz is not supported by {target.FriendlyName}."
+                : $"Windows rejected the mode (error {result}).");
+
+        foreach (var other in allMonitors.Where(m => m.DeviceId != target.DeviceId))
+        {
+            int shiftX = other.Bounds.Left >= target.Bounds.Right ? dx : 0;
+            int shiftY = other.Bounds.Top >= target.Bounds.Bottom ? dy : 0;
+            if (shiftX == 0 && shiftY == 0) continue;
+            if (!_monitorService.GetCurrentDisplayConfig(other.DeviceId, out var od)) continue;
+            od.dmPositionX = other.Bounds.Left + shiftX;
+            od.dmPositionY = other.Bounds.Top + shiftY;
+            od.dmFields = MonitorDetectionService.DM_POSITION;
+            MonitorDetectionService.ChangeDisplaySettingsEx(other.DeviceId, ref od, IntPtr.Zero, flags, IntPtr.Zero);
+        }
+
+        int commit = MonitorDetectionService.ChangeDisplaySettingsEx(null, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero);
+        return commit is 0 or 1 ? (true, string.Empty) : (false, $"The change could not be applied (error {commit}).");
+    }
+
     public void DeleteProfile(string profileName)
     {
         var settings = _settingsService.Load();

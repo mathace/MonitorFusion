@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using MonitorFusion.Core.Models;
 using MonitorFusion.Core.Services;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
@@ -298,6 +299,89 @@ public partial class MainWindow : FluentWindow
                 $"Saved {profile.Windows.Count} windows to '{name}'.",
                 Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
         }
+    }
+
+    // ── Tray: quick resolution switching ─────────────────────────────────────
+
+    // CDS_TEST results per monitor and mode; modes do not change while the app runs.
+    private readonly Dictionary<string, bool> _modeTestCache = new();
+
+    private void TrayMenu_Opened(object sender, RoutedEventArgs e) => RefreshDisplayMenu();
+
+    /// <summary>
+    /// Fills the tray "Display" submenu: per monitor the resolutions Windows accepts (current one
+    /// checked), then the saved display profiles.
+    /// </summary>
+    private void RefreshDisplayMenu()
+    {
+        DisplayMenu.Items.Clear();
+        var monitors = App.MonitorService.GetAllMonitors();
+        foreach (var monitor in monitors)
+        {
+            var sub = new MenuItem { Header = $"{monitor.DisplayNumber}  {monitor.FriendlyName}" };
+            var choices = DisplayModeChoices.Build(App.MonitorService.GetAvailableModes(monitor.DeviceId), monitor);
+            foreach (var choice in choices)
+            {
+                if (!choice.IsCurrent && !ModeAccepted(monitor, choice)) continue;
+                var item = new MenuItem { Header = choice.Label, IsChecked = choice.IsCurrent };
+                string deviceId = monitor.DeviceId;
+                item.Click += (_, _) => SwitchResolution(deviceId, choice);
+                sub.Items.Add(item);
+            }
+            DisplayMenu.Items.Add(sub);
+        }
+
+        var profiles = App.SettingsService.Load().MonitorProfiles;
+        if (profiles.Count > 0)
+        {
+            DisplayMenu.Items.Add(new Separator());
+            foreach (var profile in profiles.OrderBy(p => p.Name))
+            {
+                var item = new MenuItem { Header = $"Profile: {profile.Name}" };
+                string name = profile.Name;
+                item.Click += (_, _) =>
+                {
+                    var (ok, msg) = App.MonitorProfileService.ApplyProfile(name);
+                    if (!ok) TrayIcon.ShowBalloonTip("Display profile", msg, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
+                };
+                DisplayMenu.Items.Add(item);
+            }
+        }
+    }
+
+    private bool ModeAccepted(MonitorInfo monitor, ModeChoice choice)
+    {
+        string key = $"{monitor.StableId}|{monitor.DeviceId}|{choice.Width}x{choice.Height}@{choice.RefreshRate}";
+        if (!_modeTestCache.TryGetValue(key, out bool ok))
+            _modeTestCache[key] = ok = App.MonitorProfileService.TestMode(monitor.DeviceId, choice.Width, choice.Height, choice.RefreshRate);
+        return ok;
+    }
+
+    /// <summary>Switches a monitor's mode, then asks to keep it; anything but "Keep" restores the old mode.</summary>
+    private void SwitchResolution(string deviceId, ModeChoice choice)
+    {
+        if (choice.IsCurrent) return;
+        var monitors = App.MonitorService.GetAllMonitors();
+        var target = monitors.FirstOrDefault(m => m.DeviceId == deviceId);
+        if (target == null) return;
+        int oldW = target.Width, oldH = target.Height, oldHz = target.RefreshRate;
+
+        var (ok, msg) = App.MonitorProfileService.ChangeResolution(target, choice.Width, choice.Height, choice.RefreshRate, monitors);
+        if (!ok)
+        {
+            TrayIcon.ShowBalloonTip("Resolution", msg, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
+            return;
+        }
+
+        var dialog = new KeepDisplaySettingsDialog(
+            $"{target.FriendlyName} is now {choice.Width} × {choice.Height} at {choice.RefreshRate} Hz.");
+        if (dialog.ShowDialog() == true) return;
+
+        // Revert (also when the countdown runs out because the screen went black)
+        var now = App.MonitorService.GetAllMonitors();
+        var current = now.FirstOrDefault(m => m.DeviceId == deviceId);
+        if (current != null)
+            App.MonitorProfileService.ChangeResolution(current, oldW, oldH, oldHz, now);
     }
 
     public void RefreshWindowLayoutsMenu()

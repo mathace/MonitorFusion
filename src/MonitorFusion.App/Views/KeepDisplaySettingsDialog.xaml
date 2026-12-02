@@ -1,0 +1,20 @@
+<ui:FluentWindow x:Class="MonitorFusion.App.Views.KeepDisplaySettingsDialog"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="Keep these display settings?" Width="440" SizeToContent="Height"
+                 WindowStartupLocation="CenterScreen" ResizeMode="NoResize" Topmost="True"
+                 ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" ShowInTaskbar="False">
+    <StackPanel>
+        <ui:TitleBar Title="MonitorFusion" ShowMinimize="False" ShowMaximize="False" ShowClose="False" />
+        <StackPanel Margin="24,8,24,24">
+            <TextBlock Text="Keep these display settings?" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,0,0,8" />
+            <TextBlock x:Name="ModeText" Style="{StaticResource BodyTextBlockStyle}" TextWrapping="Wrap" />
+            <TextBlock x:Name="CountdownText" Style="{StaticResource SecondaryText}" Margin="0,4,0,0" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+                <ui:Button Content="Keep changes" Appearance="Primary" MinWidth="120" IsDefault="True" Click="Keep_Click" />
+                <ui:Button Content="Revert" MinWidth="96" Margin="8,0,0,0" IsCancel="True" Click="Revert_Click" />
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</ui:FluentWindow>
