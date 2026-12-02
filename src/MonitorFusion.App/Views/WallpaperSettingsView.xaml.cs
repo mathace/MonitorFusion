@@ -43,7 +43,7 @@ public partial class WallpaperSettingsView : UserControl
             _currentProfile.Rotation = new WallpaperRotation();
 
         RotationEnabledCheck.IsChecked = _currentProfile.Rotation.Enabled;
-        RotationIntervalBox.Text = _currentProfile.Rotation.IntervalMinutes.ToString();
+        RotationIntervalBox.Value = _currentProfile.Rotation.IntervalMinutes;
         RotationFoldersList.ItemsSource = _currentProfile.Rotation.Folders;
 
         _isInitializing = false;
@@ -95,14 +95,18 @@ public partial class WallpaperSettingsView : UserControl
         config.Adjustments.Invert = InvertCheck.IsChecked == true;
     }
 
-    private void ImagePreview_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void ImagePreview_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => ChooseImage();
+
+    private void Browse_Click(object sender, RoutedEventArgs e) => ChooseImage();
+
+    private void ChooseImage()
     {
         if (_selectedMonitor == null) return;
 
         var dialog = new OpenFileDialog
         {
             Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.webp",
-            Title = "Select Wallpaper"
+            Title = "Choose a picture"
         };
 
         if (dialog.ShowDialog() == true)
@@ -124,8 +128,8 @@ public partial class WallpaperSettingsView : UserControl
         {
             ImagePreview.Source = null;
             ImagePreview.Visibility = Visibility.Collapsed;
-            ImagePreviewPlaceholder.Text = "Click to select image";
-            ImagePreviewPlaceholder.Visibility = Visibility.Visible;
+            ImagePreviewPlaceholder.Text = "No picture chosen";
+            ImagePreviewPlaceholderPanel.Visibility = Visibility.Visible;
             return;
         }
 
@@ -141,14 +145,14 @@ public partial class WallpaperSettingsView : UserControl
 
             ImagePreview.Source = bitmap;
             ImagePreview.Visibility = Visibility.Visible;
-            ImagePreviewPlaceholder.Visibility = Visibility.Collapsed;
+            ImagePreviewPlaceholderPanel.Visibility = Visibility.Collapsed;
         }
         catch
         {
             ImagePreview.Source = null;
             ImagePreview.Visibility = Visibility.Collapsed;
-            ImagePreviewPlaceholder.Text = "Cannot load image";
-            ImagePreviewPlaceholder.Visibility = Visibility.Visible;
+            ImagePreviewPlaceholder.Text = "This picture cannot be opened";
+            ImagePreviewPlaceholderPanel.Visibility = Visibility.Visible;
         }
     }
 
@@ -181,8 +185,9 @@ public partial class WallpaperSettingsView : UserControl
             });
         }
 
-        MessageBox.Show("Current wallpaper settings copied to all monitors!\nDon't forget to click Save Profile.", 
-                        "Applied to All", MessageBoxButton.OK, MessageBoxImage.Information);
+        StatusBar.Title = "Copied to all monitors";
+        StatusBar.Message = "Click Apply to set the wallpaper.";
+        StatusBar.IsOpen = true;
     }
 
     private void Preview_Click(object sender, RoutedEventArgs e)
@@ -215,14 +220,9 @@ public partial class WallpaperSettingsView : UserControl
         else
             App.WallpaperService.StopRotation();
 
-        // Confirm to the user via tray notification
-        if (Application.Current.MainWindow is MainWindow mainWindow)
-        {
-            mainWindow.TrayIcon.ShowBalloonTip(
-                "Wallpaper Saved",
-                $"Profile \"{_currentProfile.Name}\" saved and applied.",
-                Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
-        }
+        StatusBar.Title = "Wallpaper applied";
+        StatusBar.Message = "";
+        StatusBar.IsOpen = true;
     }
 
     private void RotationSetting_Changed(object sender, RoutedEventArgs e)
@@ -263,7 +263,7 @@ public partial class WallpaperSettingsView : UserControl
 
     private void RemoveFolder_Click(object sender, RoutedEventArgs e)
     {
-        if (RotationFoldersList.SelectedItem is string folder && _currentProfile.Rotation?.Folders != null)
+        if ((sender as FrameworkElement)?.Tag is string folder && _currentProfile.Rotation?.Folders != null)
         {
             var newFolders = new List<string>(_currentProfile.Rotation.Folders);
             newFolders.Remove(folder);

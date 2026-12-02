@@ -2,6 +2,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using MonitorFusion.Core.Services;
+using Wpf.Ui.Appearance;
+using Wpf.Ui.Controls;
+using TextBlock = System.Windows.Controls.TextBlock;
+using MenuItem = System.Windows.Controls.MenuItem;
 
 namespace MonitorFusion.App.Views;
 
@@ -9,17 +13,77 @@ namespace MonitorFusion.App.Views;
 /// Main settings window. Minimizes to system tray, shows monitor info,
 /// and provides access to all settings panels.
 /// </summary>
-public partial class MainWindow : Window
+public partial class MainWindow : FluentWindow
 {
     private HotkeyService? _hotkeyService;
+
+    /// <summary>A page in the navigation pane.</summary>
+    private sealed record NavPage(string Key, string Title, SymbolRegular Icon, Func<FrameworkElement> Create);
+
+    private static readonly NavPage[] MainPages =
+    {
+        new("monitors",  "Monitors",          SymbolRegular.Desktop24,            () => new MonitorsView()),
+        new("profiles",  "Display profiles",  SymbolRegular.DesktopEdit24,        () => new MonitorProfileSettingsView()),
+        new("zones",     "Zones",             SymbolRegular.BoardSplit24,         () => new ZoneLayoutEditorView()),
+        new("snapping",  "Window snapping",   SymbolRegular.ArrowMinimize24,      () => new SnappingSettingsView()),
+        new("layouts",   "Window layouts",    SymbolRegular.WindowApps24,         () => new WindowLayoutsView()),
+        new("hotkeys",   "Hotkeys",           SymbolRegular.Keyboard24,           () => new HotkeySettingsView()),
+        new("wallpaper", "Wallpaper",         SymbolRegular.Image24,              () => new WallpaperSettingsView()),
+        new("taskbar",   "Taskbar",           SymbolRegular.TableBottomRow24,     () => new TaskbarSettingsView()),
+        new("focus",     "Focus mode",        SymbolRegular.WeatherMoon24,        () => new FadingSettingsView()),
+    };
+
+    private static readonly NavPage[] FooterPages =
+    {
+        new("settings",  "Settings",          SymbolRegular.Settings24,           () => new GeneralSettingsView()),
+    };
+
+    private bool _switchingNav;
 
     public MainWindow()
     {
         InitializeComponent();
+        MainNav.ItemsSource = MainPages.Select(CreateNavItem).ToList();
+        FooterNav.ItemsSource = FooterPages.Select(CreateNavItem).ToList();
         RefreshWindowLayoutsMenu();
         StateChanged += OnStateChanged;
         Closing += OnClosing;
+
+        // Follow the Windows light/dark theme and accent colour, including live changes.
+        Loaded += (_, _) => SystemThemeWatcher.Watch(this);
     }
+
+    private static ListBoxItem CreateNavItem(NavPage page)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(new SymbolIcon { Symbol = page.Icon, FontSize = 18, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = page.Title, Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        return new ListBoxItem { Content = row, Tag = page };
+    }
+
+    /// <summary>Shows the page with the given key ("monitors", "zones", …).</summary>
+    public void Navigate(string key)
+    {
+        foreach (var list in new[] { MainNav, FooterNav })
+            foreach (ListBoxItem item in list.Items)
+                if (item.Tag is NavPage p && p.Key == key) { list.SelectedItem = item; return; }
+    }
+
+    private void Nav_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_switchingNav || sender is not ListBox list || list.SelectedItem is not ListBoxItem { Tag: NavPage page }) return;
+
+        // Only one item is selected across the main and footer lists.
+        _switchingNav = true;
+        (list == MainNav ? FooterNav : MainNav).SelectedItem = null;
+        _switchingNav = false;
+
+        PageTitle.Text = page.Title;
+        PageHost.Content = page.Create();
+        PageScroller.ScrollToTop();
+    }
+
+    private void TrayIcon_DoubleClick(object sender, RoutedEventArgs e) => ShowSettings_Click(sender, e);
 
     /// <summary>
     /// Re-registers all global hotkeys from current settings.
@@ -39,7 +103,7 @@ public partial class MainWindow : Window
         var hwnd = new WindowInteropHelper(this).EnsureHandle();
 
         // Show default page
-        NavMonitors_Click(this, new RoutedEventArgs());
+        Navigate("monitors");
 
         // Hook WndProc for WM_DISPLAYCHANGE and WM_HOTKEY — done here so it always
         // runs even if hotkey registration fails below.
@@ -111,9 +175,9 @@ public partial class MainWindow : Window
             // A monitor was connected, disconnected, or its resolution changed
             Dispatcher.BeginInvoke(() =>
             {
-                if (ContentPanel.Children.Count > 0 && ContentPanel.Children[0] is MonitorsView mv)
+                if (PageHost.Content is MonitorsView mv)
                     mv.Refresh();
-                else if (ContentPanel.Children.Count > 0 && ContentPanel.Children[0] is MonitorProfileSettingsView mpv)
+                else if (PageHost.Content is MonitorProfileSettingsView mpv)
                     mpv.Refresh();
             });
         }
@@ -121,23 +185,6 @@ public partial class MainWindow : Window
     }
 
     #region Window State Management
-
-    private void Minimize_Click(object sender, RoutedEventArgs e)
-    {
-        WindowState = WindowState.Minimized;
-    }
-
-    private void Maximize_Click(object sender, RoutedEventArgs e)
-    {
-        WindowState = WindowState == WindowState.Maximized 
-            ? WindowState.Normal 
-            : WindowState.Maximized;
-    }
-
-    private void Close_Click(object sender, RoutedEventArgs e)
-    {
-        Close(); // This will trigger OnClosing to minimize to tray
-    }
 
     private void OnStateChanged(object? sender, EventArgs e)
     {
@@ -172,8 +219,7 @@ public partial class MainWindow : Window
         WindowState = WindowState.Normal;
         Activate();
         
-        // Trigger the internal navigation logic
-        NavMonitors_Click(this, new RoutedEventArgs());
+        Navigate("monitors");
     }
 
     private void ToggleFocusMode_Click(object sender, RoutedEventArgs e)
@@ -194,70 +240,6 @@ public partial class MainWindow : Window
         _hotkeyService?.Dispose();
         TrayIcon.Dispose();
         Application.Current.Shutdown();
-    }
-
-    #endregion
-
-    #region Navigation Events
-
-    private void NavMonitors_Click(object sender, RoutedEventArgs e)
-    {
-        ContentPanel.Children.Clear();
-        ContentPanel.Children.Add(new MonitorsView());
-    }
-
-    private void NavMonitorProfiles_Click(object sender, RoutedEventArgs e)
-    {
-        ContentPanel.Children.Clear();
-        ContentPanel.Children.Add(new MonitorProfileSettingsView());
-    }
-
-    private void NavWallpaper_Click(object sender, RoutedEventArgs e)
-    {
-        ContentPanel.Children.Clear();
-        ContentPanel.Children.Add(new WallpaperSettingsView());
-    }
-
-    private void NavSnapping_Click(object sender, RoutedEventArgs e)
-    {
-        ContentPanel.Children.Clear();
-        ContentPanel.Children.Add(new SnappingSettingsView());
-    }
-
-    private void NavHotkeys_Click(object sender, RoutedEventArgs e)
-    {
-        ContentPanel.Children.Clear();
-        ContentPanel.Children.Add(new HotkeySettingsView());
-    }
-
-    private void NavTaskbar_Click(object sender, RoutedEventArgs e)
-    {
-        ContentPanel.Children.Clear();
-        ContentPanel.Children.Add(new TaskbarSettingsView());
-    }
-
-    private void NavWindowLayouts_Click(object sender, RoutedEventArgs e)
-    {
-        ContentPanel.Children.Clear();
-        ContentPanel.Children.Add(new WindowLayoutsView());
-    }
-
-    private void NavZones_Click(object sender, RoutedEventArgs e)
-    {
-        ContentPanel.Children.Clear();
-        ContentPanel.Children.Add(new ZoneLayoutEditorView());
-    }
-
-    private void NavFading_Click(object sender, RoutedEventArgs e)
-    {
-        ContentPanel.Children.Clear();
-        ContentPanel.Children.Add(new FadingSettingsView());
-    }
-
-    private void NavSettings_Click(object sender, RoutedEventArgs e)
-    {
-        ContentPanel.Children.Clear();
-        ContentPanel.Children.Add(new GeneralSettingsView());
     }
 
     #endregion
@@ -374,14 +356,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ViewOnGitHub_Click(object sender, RoutedEventArgs e)
-    {
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-        {
-            FileName = "https://github.com/EyasuLingerih/MonitorFusion",
-            UseShellExecute = true
-        });
-    }
 
     #endregion
 }

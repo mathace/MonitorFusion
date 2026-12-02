@@ -1,58 +1,72 @@
 <UserControl x:Class="MonitorFusion.App.Views.TaskbarSettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             mc:Ignorable="d" 
-             d:DesignHeight="600" d:DesignWidth="800"
-             Background="Transparent">
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <StackPanel>
+        <TextBlock Style="{StaticResource PageDescriptionText}"
+                   Text="Adds a taskbar to monitors that do not have one. It reserves screen space like the Windows taskbar, so maximized windows stay clear of it." />
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,0,10,0">
-            <!-- Header -->
-            <TextBlock Text="Multi-Monitor Taskbar"
-                       Foreground="{StaticResource TextBrush}"
-                       FontSize="24" FontWeight="Bold" Margin="0,0,0,20"/>
-            <TextBlock Text="Adds a custom taskbar to your secondary monitors. Note: This feature places a borderless window that reserves screen space mimicking the Windows taskbar." 
-                       TextWrapping="Wrap" Margin="0,0,0,20" Foreground="{StaticResource TextSecondaryBrush}"/>
-            
-            <Border Background="{StaticResource SurfaceBrush}" CornerRadius="8" Padding="16" Margin="0,0,0,20">
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon TableBottomRow24}">
+            <ui:CardControl.Header>
                 <StackPanel>
-                    <TextBlock Text="General Settings" Foreground="{StaticResource TextBrush}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                    
-                    <CheckBox x:Name="EnabledCheck" Content="Enable Multi-Monitor Taskbar" Foreground="{StaticResource TextBrush}" Margin="0,0,0,15" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
-                    
-                    <StackPanel IsEnabled="{Binding ElementName=EnabledCheck, Path=IsChecked}">
-                        <CheckBox x:Name="ShowAllMonitorsCheck" Content="Show on All Monitors (including Primary)" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
-                        <CheckBox x:Name="ShowClockCheck" Content="Show Clock" Foreground="{StaticResource TextBrush}" Margin="0,0,0,20" Checked="Setting_Changed" Unchecked="Setting_Changed"/>
-
-                        <!-- Position -->
-                        <TextBlock Text="Taskbar Position" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5"/>
-                        <ComboBox x:Name="PositionCombo" Width="200" HorizontalAlignment="Left" Margin="0,0,0,20" SelectionChanged="PositionCombo_SelectionChanged">
-                            <ComboBoxItem Content="Bottom"/>
-                            <ComboBoxItem Content="Top"/>
-                            <ComboBoxItem Content="Left"/>
-                            <ComboBoxItem Content="Right"/>
-                        </ComboBox>
-
-                        <!-- Height / Thickness Slider -->
-                        <TextBlock Text="Taskbar Size (pixels)" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,5"/>
-                        <Grid Margin="0,0,0,10" Width="300" HorizontalAlignment="Left">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="40"/>
-                            </Grid.ColumnDefinitions>
-                            <Slider x:Name="HeightSlider" Grid.Column="0" Minimum="20" Maximum="100" Value="48" TickFrequency="2" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="Setting_Changed"/>
-                            <TextBlock Text="{Binding ElementName=HeightSlider, Path=Value}" Foreground="{StaticResource TextBrush}" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                    </StackPanel>
+                    <TextBlock Text="Taskbar on other monitors" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Text="Shows the windows that are on each monitor" Style="{StaticResource SecondaryText}" />
                 </StackPanel>
-            </Border>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch x:Name="EnabledCheck" OnContent="On" OffContent="Off"
+                             Checked="Setting_Changed" Unchecked="Setting_Changed" />
+        </ui:CardControl>
 
-            <!-- Save Button -->
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Save &amp; Apply" Style="{StaticResource ModernButton}" Background="{StaticResource AccentBrush}" Click="Save_Click"/>
-            </StackPanel>
+        <StackPanel Style="{StaticResource DependentSettings}" IsEnabled="{Binding ElementName=EnabledCheck, Path=IsChecked}">
+            <TextBlock Style="{StaticResource SectionHeaderText}" Text="Appearance" />
+
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon Desktop24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Text="Also on the primary monitor" Style="{StaticResource BodyTextBlockStyle}" />
+                        <TextBlock Text="Next to the Windows taskbar" Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="ShowAllMonitorsCheck" OnContent="On" OffContent="Off"
+                                 Checked="Setting_Changed" Unchecked="Setting_Changed" />
+            </ui:CardControl>
+
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon Clock24}">
+                <ui:CardControl.Header>
+                    <TextBlock Text="Show clock" Style="{StaticResource BodyTextBlockStyle}" />
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="ShowClockCheck" OnContent="On" OffContent="Off"
+                                 Checked="Setting_Changed" Unchecked="Setting_Changed" />
+            </ui:CardControl>
+
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon ArrowMove24}">
+                <ui:CardControl.Header>
+                    <TextBlock Text="Position" Style="{StaticResource BodyTextBlockStyle}" />
+                </ui:CardControl.Header>
+                <ComboBox x:Name="PositionCombo" MinWidth="160" SelectionChanged="PositionCombo_SelectionChanged">
+                    <ComboBoxItem Content="Bottom" />
+                    <ComboBoxItem Content="Top" />
+                    <ComboBoxItem Content="Left" />
+                    <ComboBoxItem Content="Right" />
+                </ComboBox>
+            </ui:CardControl>
+
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon ArrowAutofitHeightDotted24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Text="Size" Style="{StaticResource BodyTextBlockStyle}" />
+                        <TextBlock Text="Height of the bar (width when it is on the left or right)" Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock VerticalAlignment="Center" Margin="0,0,12,0" MinWidth="44" TextAlignment="Right"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                        <Run Text="{Binding ElementName=HeightSlider, Path=Value, Mode=OneWay}" /><Run Text=" px" />
+                    </TextBlock>
+                    <Slider x:Name="HeightSlider" Width="220" Minimum="20" Maximum="100" TickFrequency="2"
+                            IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="Setting_Changed" />
+                </StackPanel>
+            </ui:CardControl>
         </StackPanel>
-    </ScrollViewer>
+    </StackPanel>
 </UserControl>

@@ -110,7 +110,7 @@ public partial class ZoneTaskbarWindow : Window
                 Height  = 26,
                 Padding = new Thickness(8, 0, 8, 0),
                 Margin  = new Thickness(2, 4, 2, 4),
-                Background      = new SolidColorBrush(Color.FromArgb(180, 40, 40, 80)),
+                Background      = new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF)),
                 Foreground      = Brushes.White,
                 BorderThickness = new Thickness(0),
                 FontSize        = 11,
@@ -133,7 +133,7 @@ public partial class ZoneTaskbarWindow : Window
             WindowPanel.Children.Add(new TextBlock
             {
                 Text = "Empty zone",
-                Foreground = new SolidColorBrush(Color.FromArgb(80, 180, 180, 200)),
+                Foreground = new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)),
                 FontSize = 11,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(4, 0, 0, 0)

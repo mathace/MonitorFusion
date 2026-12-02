@@ -11,6 +11,8 @@ public partial class GeneralSettingsView : UserControl
     public GeneralSettingsView()
     {
         InitializeComponent();
+        var version = typeof(App).Assembly.GetName().Version;
+        VersionText.Text = version == null ? "" : $"Version {version.Major}.{version.Minor}.{version.Build}";
         LoadSettings();
     }
 
@@ -22,7 +24,6 @@ public partial class GeneralSettingsView : UserControl
         StartWithWindowsCheck.IsChecked    = settings.General.StartWithWindows;
         StartMinimizedCheck.IsChecked      = settings.General.StartMinimized;
         ShowTrayIconCheck.IsChecked        = settings.General.ShowTrayIcon;
-        CheckForUpdatesCheck.IsChecked     = settings.General.CheckForUpdates;
         DesktopContextMenuCheck.IsChecked  = settings.General.DesktopContextMenu;
 
         _isInitializing = false;
@@ -36,7 +37,6 @@ public partial class GeneralSettingsView : UserControl
         settings.General.StartWithWindows   = StartWithWindowsCheck.IsChecked   == true;
         settings.General.StartMinimized     = StartMinimizedCheck.IsChecked     == true;
         settings.General.ShowTrayIcon       = ShowTrayIconCheck.IsChecked       == true;
-        settings.General.CheckForUpdates    = CheckForUpdatesCheck.IsChecked    == true;
         settings.General.DesktopContextMenu = DesktopContextMenuCheck.IsChecked == true;
         App.SettingsService.Save(settings);
 
@@ -118,17 +118,16 @@ public partial class GeneralSettingsView : UserControl
             try
             {
                 App.SettingsService.Export(dialog.FileName);
-                ShowStatus($"Settings exported to {System.IO.Path.GetFileName(dialog.FileName)}");
+                ShowStatus("Settings exported", dialog.FileName);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Export failed: {ex.Message}", "Export Error",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                ShowStatus("Export failed", ex.Message, Wpf.Ui.Controls.InfoBarSeverity.Error);
             }
         }
     }
 
-    private void Import_Click(object sender, RoutedEventArgs e)
+    private async void Import_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
         {
@@ -138,53 +137,41 @@ public partial class GeneralSettingsView : UserControl
 
         if (dialog.ShowDialog() == true)
         {
-            var result = MessageBox.Show(
-                "Importing settings will replace all your current settings.\n\nAre you sure?",
-                "Import Settings",
-                MessageBoxButton.YesNo, MessageBoxImage.Question);
-
-            if (result != MessageBoxResult.Yes) return;
+            if (!await Services.Dialogs.ConfirmAsync("Import settings",
+                    "Importing replaces all of your current settings.", "Import"))
+                return;
 
             try
             {
                 App.SettingsService.Import(dialog.FileName);
-                ShowStatus("Settings imported successfully. Some changes take effect on next start.");
+                ShowStatus("Settings imported", "Some changes take effect the next time MonitorFusion starts.");
                 LoadSettings(); // Refresh UI
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Import failed: {ex.Message}", "Import Error",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                ShowStatus("Import failed", ex.Message, Wpf.Ui.Controls.InfoBarSeverity.Error);
             }
         }
     }
 
-    private void Reset_Click(object sender, RoutedEventArgs e)
+    private async void Reset_Click(object sender, RoutedEventArgs e)
     {
-        var result = MessageBox.Show(
-            "This will reset ALL settings to their defaults.\n\n" +
-            "Your wallpaper profiles, hotkeys, and all configuration will be lost.\n\n" +
-            "Are you sure?",
-            "Reset Settings",
-            MessageBoxButton.YesNo, MessageBoxImage.Warning);
-
-        if (result != MessageBoxResult.Yes) return;
+        if (!await Services.Dialogs.ConfirmAsync("Reset all settings",
+                "All settings go back to their defaults. Wallpaper and display profiles, window layouts, zones and hotkeys are removed.",
+                "Reset"))
+            return;
 
         App.SettingsService.Reset();
-        ShowStatus("All settings have been reset to defaults.");
+        ShowStatus("Settings reset", "Everything is back to the defaults.");
         LoadSettings();
     }
 
-    private void ShowStatus(string message)
+    private void ShowStatus(string title, string message,
+        Wpf.Ui.Controls.InfoBarSeverity severity = Wpf.Ui.Controls.InfoBarSeverity.Success)
     {
-        BackupStatusText.Text = message;
-        BackupStatusText.Visibility = Visibility.Visible;
-
-        var timer = new System.Windows.Threading.DispatcherTimer
-        {
-            Interval = TimeSpan.FromSeconds(4)
-        };
-        timer.Tick += (s, _) => { BackupStatusText.Visibility = Visibility.Collapsed; timer.Stop(); };
-        timer.Start();
+        StatusBar.Title = title;
+        StatusBar.Message = message;
+        StatusBar.Severity = severity;
+        StatusBar.IsOpen = true;
     }
 }

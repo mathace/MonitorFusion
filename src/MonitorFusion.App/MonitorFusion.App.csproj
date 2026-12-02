@@ -30,6 +30,8 @@
     <PackageReference Include="Hardcodet.NotifyIcon.Wpf" Version="1.1.0" />
     <!-- Modern UI components (optional, for nice-looking settings) -->
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
+    <!-- Windows 11 Fluent controls, theming and Mica (MIT) -->
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>
 
 </Project>

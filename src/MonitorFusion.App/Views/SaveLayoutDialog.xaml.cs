@@ -1,8 +1,9 @@
 using System.Windows;
+using Wpf.Ui.Controls;
 
 namespace MonitorFusion.App.Views;
 
-public partial class SaveLayoutDialog : Window
+public partial class SaveLayoutDialog : FluentWindow
 {
     public string LayoutName { get; private set; } = string.Empty;
 
@@ -10,18 +11,16 @@ public partial class SaveLayoutDialog : Window
     {
         InitializeComponent();
         NameTextBox.Text = defaultName;
-        NameTextBox.SelectAll();
-        NameTextBox.Focus();
+        SaveButton.IsEnabled = !string.IsNullOrWhiteSpace(defaultName);
+        Loaded += (_, _) => { NameTextBox.Focus(); NameTextBox.SelectAll(); };
     }
+
+    private void NameTextBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        => SaveButton.IsEnabled = !string.IsNullOrWhiteSpace(NameTextBox.Text);
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(NameTextBox.Text))
-        {
-            MessageBox.Show("Please enter a name for the layout.", "Name Required", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
+        if (string.IsNullOrWhiteSpace(NameTextBox.Text)) return;
         LayoutName = NameTextBox.Text.Trim();
         DialogResult = true;
         Close();
