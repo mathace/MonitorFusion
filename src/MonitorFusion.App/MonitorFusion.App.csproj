@@ -9,6 +9,7 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>MonitorFusion.App</RootNamespace>
     <ApplicationIcon>..\..\assets\icons\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>MonitorFusion</AssemblyName>
     <Description>Multi-Monitor Management Made Easy</Description>
     <Company>Stackwise</Company>

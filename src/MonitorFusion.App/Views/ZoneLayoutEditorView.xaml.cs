@@ -63,6 +63,10 @@ public partial class ZoneLayoutEditorView : UserControl
         _loading = false;
     }
 
+    private List<MonitorInfo> ConnectedMonitors()
+        => MonitorCombo.Items.OfType<ComboBoxItem>()
+            .Select(i => i.Tag).OfType<MonitorInfo>().ToList();
+
     private void PopulateMonitorCombo()
     {
         _loading = true;
@@ -90,8 +94,7 @@ public partial class ZoneLayoutEditorView : UserControl
     {
         if (_selectedMonitor == null) return;
 
-        var layout = _settings.Layouts
-            .FirstOrDefault(l => l.MonitorDeviceId == _selectedMonitor.DeviceId);
+        var layout = ZoneLayout.FindFor(_settings.Layouts, _selectedMonitor, ConnectedMonitors());
 
         _currentZones = layout?.Zones
             .Select(z => new ZoneDefinition
@@ -328,6 +331,36 @@ public partial class ZoneLayoutEditorView : UserControl
             Z("Center", 0.25,   0, 0.5,  1),
             Z("Right",  0.75,   0, 0.25, 1),
         },
+        // ── Super-ultrawide (32:9, e.g. 7680×2160) ────────────────────────────
+        "FourCols" => new List<ZoneDefinition>
+        {
+            Z("1", 0,    0, 0.25, 1),
+            Z("2", 0.25, 0, 0.25, 1),
+            Z("3", 0.5,  0, 0.25, 1),
+            Z("4", 0.75, 0, 0.25, 1),
+        },
+        "MainSide" => new List<ZoneDefinition>
+        {
+            Z("Main", 0,     0, 2.0/3, 1),
+            Z("Side", 2.0/3, 0, 1.0/3, 1),
+        },
+        "Grid3x2" => new List<ZoneDefinition>
+        {
+            Z("Top-Left",      0,     0,   1.0/3, 0.5),
+            Z("Top-Center",    1.0/3, 0,   1.0/3, 0.5),
+            Z("Top-Right",     2.0/3, 0,   1.0/3, 0.5),
+            Z("Bottom-Left",   0,     0.5, 1.0/3, 0.5),
+            Z("Bottom-Center", 1.0/3, 0.5, 1.0/3, 0.5),
+            Z("Bottom-Right",  2.0/3, 0.5, 1.0/3, 0.5),
+        },
+        "CenterStacked" => new List<ZoneDefinition>
+        {
+            Z("Left Top",     0,    0,   0.25, 0.5),
+            Z("Left Bottom",  0,    0.5, 0.25, 0.5),
+            Z("Center",       0.25, 0,   0.5,  1),
+            Z("Right Top",    0.75, 0,   0.25, 0.5),
+            Z("Right Bottom", 0.75, 0.5, 0.25, 0.5),
+        },
         "FocusSides" => new List<ZoneDefinition>
         {
             Z("Left Side",  0,    0, 0.25, 1),
@@ -422,22 +455,26 @@ public partial class ZoneLayoutEditorView : UserControl
 
         var appSettings = App.SettingsService.Load();
 
-        // Remove existing layout for this monitor
-        appSettings.Zones.Layouts.RemoveAll(l => l.MonitorDeviceId == _selectedMonitor.DeviceId);
+        // Remove existing layout for this monitor (however it was identified when saved)
+        var connected = ConnectedMonitors();
+        ZoneLayout? existing;
+        while ((existing = ZoneLayout.FindFor(appSettings.Zones.Layouts, _selectedMonitor, connected)) != null)
+            appSettings.Zones.Layouts.Remove(existing);
 
         if (_currentZones.Count > 0)
         {
-            appSettings.Zones.Layouts.Add(new ZoneLayout
+            var layout = new ZoneLayout
             {
-                MonitorDeviceId = _selectedMonitor.DeviceId,
-                Name            = $"{_selectedMonitor.FriendlyName} Layout",
-                Zones           = _currentZones.Select(z => new ZoneDefinition
+                Name  = $"{_selectedMonitor.FriendlyName} Layout",
+                Zones = _currentZones.Select(z => new ZoneDefinition
                 {
                     Id = z.Id, Name = z.Name,
                     LeftPct = z.LeftPct, TopPct = z.TopPct,
                     WidthPct = z.WidthPct, HeightPct = z.HeightPct
                 }).ToList()
-            });
+            };
+            layout.AssignTo(_selectedMonitor);
+            appSettings.Zones.Layouts.Add(layout);
         }
 
         App.SettingsService.Save(appSettings);

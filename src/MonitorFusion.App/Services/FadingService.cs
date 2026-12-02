@@ -146,6 +146,7 @@ public class FadingService
             {
                 var fader = new FadingWindow(monitor, settings);
                 fader.Show();
+                fader.PlaceOverMonitor(monitor);
                 fader.Visibility = Visibility.Hidden; // start hidden to avoid flashing
                 _fadingWindows[key] = fader;
             }
@@ -155,10 +156,7 @@ public class FadingService
                 fader.Opacity = settings.Opacity;
                 
                 // Dimensions already match by definition of the key, just ensure active
-                fader.Left = monitor.Bounds.Left;
-                fader.Top = monitor.Bounds.Top;
-                fader.Width = monitor.Bounds.Width;
-                fader.Height = monitor.Bounds.Height;
+                fader.PlaceOverMonitor(monitor);
             }
         }
 
