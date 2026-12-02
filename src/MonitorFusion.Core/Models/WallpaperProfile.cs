@@ -11,7 +11,7 @@ public class WallpaperProfile
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime ModifiedAt { get; set; } = DateTime.UtcNow;
 
-    /// <summary>Per-monitor wallpaper settings, keyed by DeviceId</summary>
+    /// <summary>Per-monitor wallpaper settings, keyed by <see cref="MonitorKey.For"/>; older entries use DeviceId</summary>
     public Dictionary<string, WallpaperMonitorConfig> Monitors { get; set; } = new();
 
     /// <summary>Rotation settings for automatic wallpaper changes</summary>

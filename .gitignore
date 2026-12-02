@@ -35,3 +35,9 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+## Installer output (built by scripts/build-installer.bat and the release workflow)
+installer/output/
+
+## Claude Code per-user settings
+.claude/settings.local.json

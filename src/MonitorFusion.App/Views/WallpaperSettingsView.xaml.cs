@@ -61,10 +61,10 @@ public partial class WallpaperSettingsView : UserControl
         if (_selectedMonitor == null || _isInitializing) return;
         _isInitializing = true;
 
-        if (!_currentProfile.Monitors.TryGetValue(_selectedMonitor.DeviceId, out var config))
+        if (!MonitorKey.TryGetAndMigrate(_currentProfile.Monitors, _selectedMonitor, out var config))
         {
             config = new WallpaperMonitorConfig();
-            _currentProfile.Monitors[_selectedMonitor.DeviceId] = config;
+            MonitorKey.Set(_currentProfile.Monitors, _selectedMonitor, config);
         }
 
         SizingCombo.SelectedItem = config.Sizing;
@@ -84,7 +84,7 @@ public partial class WallpaperSettingsView : UserControl
     {
         if (_isInitializing || _selectedMonitor == null) return;
 
-        if (!_currentProfile.Monitors.TryGetValue(_selectedMonitor.DeviceId, out var config)) return;
+        if (!MonitorKey.TryGetAndMigrate(_currentProfile.Monitors, _selectedMonitor, out var config)) return;
 
         config.Sizing = (WallpaperSizing)SizingCombo.SelectedItem;
         config.Adjustments.Brightness = (float)BrightnessSlider.Value;
@@ -107,10 +107,10 @@ public partial class WallpaperSettingsView : UserControl
 
         if (dialog.ShowDialog() == true)
         {
-            if (!_currentProfile.Monitors.TryGetValue(_selectedMonitor.DeviceId, out var config))
+            if (!MonitorKey.TryGetAndMigrate(_currentProfile.Monitors, _selectedMonitor, out var config))
             {
                 config = new WallpaperMonitorConfig();
-                _currentProfile.Monitors[_selectedMonitor.DeviceId] = config;
+                MonitorKey.Set(_currentProfile.Monitors, _selectedMonitor, config);
             }
 
             config.Source = dialog.FileName;
@@ -154,7 +154,7 @@ public partial class WallpaperSettingsView : UserControl
 
     private void ApplyToAll_Click(object sender, RoutedEventArgs e)
     {
-        if (_selectedMonitor == null || !_currentProfile.Monitors.TryGetValue(_selectedMonitor.DeviceId, out var sourceConfig))
+        if (_selectedMonitor == null || !MonitorKey.TryGetAndMigrate(_currentProfile.Monitors, _selectedMonitor, out var sourceConfig))
             return;
 
         var allMonitors = App.MonitorService.GetAllMonitors();
@@ -165,7 +165,7 @@ public partial class WallpaperSettingsView : UserControl
                 continue;
 
             // Deep copy the config to other monitors
-            _currentProfile.Monitors[monitor.DeviceId] = new WallpaperMonitorConfig
+            MonitorKey.Set(_currentProfile.Monitors, monitor, new WallpaperMonitorConfig
             {
                 Source = sourceConfig.Source,
                 Sizing = sourceConfig.Sizing,
@@ -178,7 +178,7 @@ public partial class WallpaperSettingsView : UserControl
                     Sepia = sourceConfig.Adjustments.Sepia,
                     Invert = sourceConfig.Adjustments.Invert
                 }
-            };
+            });
         }
 
         MessageBox.Show("Current wallpaper settings copied to all monitors!\nDon't forget to click Save Profile.", 

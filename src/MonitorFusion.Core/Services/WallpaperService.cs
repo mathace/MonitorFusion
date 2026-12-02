@@ -195,7 +195,7 @@ public class WallpaperService
 
         foreach (var monitor in monitors)
         {
-            if (profile.Monitors.TryGetValue(monitor.DeviceId, out var config))
+            if (MonitorKey.TryGet(profile.Monitors, monitor, out var config))
             {
                 if (File.Exists(config.Source))
                 {
@@ -332,10 +332,10 @@ public class WallpaperService
             string ext = Path.GetExtension(sourcePath);
             if (string.IsNullOrEmpty(ext)) ext = ".jpg";
             
-            // Use a stable, deterministic ID from the DeviceId string rather than GetHashCode()
+            // Use a stable, deterministic ID from the monitor key rather than GetHashCode()
             // (GetHashCode is randomized per-run in .NET and would defeat the cache)
             uint stableId = 0;
-            foreach (char c in monitor.DeviceId) stableId = stableId * 31 + c;
+            foreach (char c in MonitorKey.For(monitor)) stableId = stableId * 31 + c;
             string tempPath = Path.Combine(tempFolder, $"wp_{stableId}_{Math.Abs(hash)}{ext}");
             System.Diagnostics.Debug.WriteLine($"[WallpaperService] Generated temp path: {tempPath}");
             
