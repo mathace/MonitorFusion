@@ -46,7 +46,7 @@ public class SettingsService
 
                 // Hotkeys added in newer versions appear with their default shortcut.
                 _cached.Hotkeys ??= new HotkeySettings();
-                if (_cached.Hotkeys.AddMissingDefaults())
+                if (_cached.Hotkeys.UpgradeDefaults())
                     Save(_cached);
             }
             else
@@ -148,7 +148,7 @@ public class SettingsService
         {
             General = new GeneralSettings(),
             Snapping = new SnappingSettings(),
-            Hotkeys = new HotkeySettings(),
+            Hotkeys = new HotkeySettings { DefaultsVersion = HotkeySettings.CurrentDefaultsVersion },
             Taskbar = new TaskbarSettings { Enabled = false },
             WallpaperProfiles = new List<WallpaperProfile>
             {
