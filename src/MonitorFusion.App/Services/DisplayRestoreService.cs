@@ -25,6 +25,11 @@ public sealed class DisplayRestoreService : IDisposable
     private readonly Dictionary<string, LayoutSnapshot> _snapshots = new();
     private readonly uint _ownProcessId = (uint)Environment.ProcessId;
 
+    // Only one restore at a time. Moving windows can take seconds (busy apps), and a waking
+    // monitor keeps sending display events meanwhile, so the settle timer can fire again
+    // while a restore is still running.
+    private readonly SemaphoreSlim _restoreGate = new(1, 1);
+
     private DisplayRestoreSettings _settings = new();
     private Timer? _snapshotTimer;
     private Timer? _settleTimer;
@@ -146,6 +151,24 @@ public sealed class DisplayRestoreService : IDisposable
     }
 
     private void OnSettled()
+    {
+        if (!_restoreGate.Wait(0))
+        {
+            // The running restore finishes first; this one runs after another settle delay.
+            lock (_lock)
+            {
+                if (!_running) return;
+                Log("a restore is still running; trying again after the settle delay");
+                _settleTimer?.Change(Math.Max(500, _settings.SettleDelayMs), Timeout.Infinite);
+            }
+            return;
+        }
+
+        try { SettleAndRestore(); }
+        finally { _restoreGate.Release(); }
+    }
+
+    private void SettleAndRestore()
     {
         LayoutSnapshot? snapshot;
         string topology;
