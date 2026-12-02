@@ -2,11 +2,19 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using MonitorFusion.App.Services;
 using MonitorFusion.Core.Models;
 using MonitorFusion.Core.Services;
+using Wpf.Ui.Controls;
+using Button = System.Windows.Controls.Button;
+using TextBlock = System.Windows.Controls.TextBlock;
 
 namespace MonitorFusion.App.Views;
 
+/// <summary>
+/// Display arrangement, per-display mode settings and saved display profiles
+/// (laid out like Windows Display settings).
+/// </summary>
 public partial class MonitorProfileSettingsView : UserControl
 {
     private List<MonitorInfo> _monitors = new();
@@ -29,15 +37,25 @@ public partial class MonitorProfileSettingsView : UserControl
 
         int count = _monitors.Count;
         MonitorCountLabel.Text = count == 0
-            ? "No monitors detected."
-            : $"{count} monitor{(count == 1 ? "" : "s")} connected";
+            ? "No displays detected."
+            : $"{count} display{(count == 1 ? "" : "s")} connected. Changes here are applied through Windows, exactly like in Display settings.";
 
         BuildMonitorCards(_monitors, settings.MonitorNicknames);
         LoadProfiles();
         _arrangementCanvas.SetData(_monitors, settings.MonitorNicknames);
     }
 
-    // ─── Monitor Cards ────────────────────────────────────────────────────────
+    // ─── Status ───────────────────────────────────────────────────────────────
+
+    private void ShowStatus(string title, string message, InfoBarSeverity severity = InfoBarSeverity.Success)
+    {
+        StatusBar.Title = title;
+        StatusBar.Message = message;
+        StatusBar.Severity = severity;
+        StatusBar.IsOpen = true;
+    }
+
+    // ─── Per-display cards ────────────────────────────────────────────────────
 
     private void BuildMonitorCards(List<MonitorInfo> monitors, Dictionary<string, string> nicknames)
     {
@@ -49,369 +67,166 @@ public partial class MonitorProfileSettingsView : UserControl
         }
     }
 
+    private static string OrientationName(int o) => o switch
+    {
+        1 => "Portrait",
+        2 => "Landscape (flipped)",
+        3 => "Portrait (flipped)",
+        _ => "Landscape",
+    };
+
+    private static TextBlock Themed(TextBlock tb, string brushKey)
+    {
+        tb.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
+        return tb;
+    }
+
     private UIElement CreateMonitorCard(MonitorInfo monitor, string customName)
     {
-        var card = new Border
+        // Header: "1  Odyssey G95NC  [Primary]" + one line of facts
+        var titleRow = new StackPanel { Orientation = Orientation.Horizontal };
+        titleRow.Children.Add(Themed(new TextBlock
         {
-            Background = new SolidColorBrush(Color.FromRgb(0x25, 0x25, 0x38)),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(16),
-            Margin = new Thickness(0, 0, 12, 12),
-            Width = 280
-        };
-
-        var stack = new StackPanel();
-
-        // ── Header: index badge | "Display N" | PRIMARY badge ──────────────
-        var header = new Grid { Margin = new Thickness(0, 0, 0, 8) };
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        var indexBadge = new Border
-        {
-            Width = 30, Height = 22,
-            Background = new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x5A)),
-            CornerRadius = new CornerRadius(4),
-            Margin = new Thickness(0, 0, 8, 0)
-        };
-        indexBadge.Child = new TextBlock
-        {
-            Text = (monitor.Index + 1).ToString(),
-            Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xA2, 0xED)),
-            FontWeight = FontWeights.Bold,
-            FontSize = 12,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        Grid.SetColumn(indexBadge, 0);
-        header.Children.Add(indexBadge);
-
-        var displayLabel = new TextBlock
-        {
-            Text = $"Display {monitor.Index + 1}",
-            Foreground = new SolidColorBrush(Color.FromRgb(0xA0, 0xA0, 0xB0)),
-            FontSize = 12,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        Grid.SetColumn(displayLabel, 1);
-        header.Children.Add(displayLabel);
-
+            Text = $"{monitor.DisplayNumber}  {(string.IsNullOrEmpty(customName) ? monitor.FriendlyName : customName)}",
+            FontWeight = FontWeights.SemiBold,
+        }, "TextFillColorPrimaryBrush"));
         if (monitor.IsPrimary)
         {
             var badge = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(0x33, 0x00, 0xA2, 0xED)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x00, 0xA2, 0xED)),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(3),
-                Padding = new Thickness(6, 2, 6, 2)
+                Margin = new Thickness(10, 0, 0, 0), Padding = new Thickness(6, 1, 6, 1),
+                CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = Themed(new TextBlock { Text = "Primary", FontSize = 12 }, "TextFillColorSecondaryBrush"),
             };
-            badge.Child = new TextBlock
+            badge.SetResourceReference(Border.BackgroundProperty, "SubtleFillColorSecondaryBrush");
+            badge.SetResourceReference(Border.BorderBrushProperty, "ControlStrokeColorDefaultBrush");
+            titleRow.Children.Add(badge);
+        }
+
+        string dpiText = monitor.DpiScale > 0 ? $"{monitor.DpiScale:0}% scale" : "scale unknown";
+        var header = new StackPanel
+        {
+            Children =
             {
-                Text = "PRIMARY",
-                Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xA2, 0xED)),
-                FontSize = 10,
-                FontWeight = FontWeights.Bold
-            };
-            Grid.SetColumn(badge, 2);
-            header.Children.Add(badge);
-        }
-        stack.Children.Add(header);
-
-        // ── Monitor name ────────────────────────────────────────────────────
-        stack.Children.Add(new TextBlock
-        {
-            Text = monitor.FriendlyName,
-            Foreground = Brushes.White,
-            FontSize = 14,
-            FontWeight = FontWeights.SemiBold,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            Margin = new Thickness(0, 0, 0, 10)
-        });
-
-        // ── Custom label editor ─────────────────────────────────────────────
-        var labelRow = new Grid { Margin = new Thickness(0, 0, 0, 12) };
-        labelRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        labelRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        var labelTb = new TextBlock
-        {
-            Text = "Label  ",
-            Foreground = new SolidColorBrush(Color.FromRgb(0xA0, 0xA0, 0xB0)),
-            FontSize = 12,
-            VerticalAlignment = VerticalAlignment.Center
+                titleRow,
+                Themed(new TextBlock
+                {
+                    Text = $"{monitor.Width} × {monitor.Height}  ·  {monitor.RefreshRate} Hz  ·  {dpiText}  ·  {OrientationName(monitor.Orientation)}",
+                    FontSize = 12, Margin = new Thickness(0, 2, 0, 0),
+                }, "TextFillColorSecondaryBrush"),
+            }
         };
-        Grid.SetColumn(labelTb, 0);
-        labelRow.Children.Add(labelTb);
 
-        var nicknameBox = new TextBox
+        var expander = new CardExpander
         {
-            Text = customName,
-            Background = new SolidColorBrush(Color.FromRgb(0x1A, 0x1A, 0x2E)),
-            Foreground = Brushes.White,
-            CaretBrush = Brushes.White,
-            BorderThickness = new Thickness(0, 0, 0, 1),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0x00, 0xA2, 0xED)),
-            Padding = new Thickness(4, 2, 4, 2),
-            FontSize = 12,
-            Tag = monitor
+            Header = header,
+            Icon = new SymbolIcon { Symbol = SymbolRegular.Desktop24 },
+            Margin = new Thickness(0, 0, 0, 4),
+            Content = CreateConfigPanel(monitor, customName),
         };
-        nicknameBox.LostFocus += Nickname_LostFocus;
-        Grid.SetColumn(nicknameBox, 1);
-        labelRow.Children.Add(nicknameBox);
-        stack.Children.Add(labelRow);
-
-        // ── Stats grid ──────────────────────────────────────────────────────
-        string orientationText = monitor.Orientation switch
-        {
-            1 => "Portrait",
-            2 => "Landscape (Flip)",
-            3 => "Portrait (Flip)",
-            _ => "Landscape"
-        };
-        string dpiText = monitor.DpiScale > 0 ? $"{monitor.DpiScale:0}%" : "—";
-
-        var statsPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-
-        void AddStatRow(string lbl1, string val1, string lbl2, string val2)
-        {
-            var lblRow = new Grid();
-            lblRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            lblRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var l1 = new TextBlock { Text = lbl1, Foreground = new SolidColorBrush(Color.FromRgb(0xA0, 0xA0, 0xB0)), FontSize = 11 };
-            var l2 = new TextBlock { Text = lbl2, Foreground = new SolidColorBrush(Color.FromRgb(0xA0, 0xA0, 0xB0)), FontSize = 11 };
-            Grid.SetColumn(l2, 1);
-            lblRow.Children.Add(l1);
-            lblRow.Children.Add(l2);
-            statsPanel.Children.Add(lblRow);
-
-            var valRow = new Grid { Margin = new Thickness(0, 1, 0, 8) };
-            valRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            valRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var v1 = new TextBlock { Text = val1, Foreground = Brushes.White, FontSize = 13, FontWeight = FontWeights.SemiBold };
-            var v2 = new TextBlock { Text = val2, Foreground = Brushes.White, FontSize = 12, FontWeight = FontWeights.SemiBold };
-            Grid.SetColumn(v2, 1);
-            valRow.Children.Add(v1);
-            valRow.Children.Add(v2);
-            statsPanel.Children.Add(valRow);
-        }
-
-        AddStatRow("Resolution", $"{monitor.Width} × {monitor.Height}",
-                   "Refresh Rate", $"{monitor.RefreshRate} Hz");
-        AddStatRow("DPI Scale", dpiText,
-                   "Orientation", orientationText);
-
-        stack.Children.Add(statsPanel);
-
-        // ── Action row: Identify + Configure toggle ─────────────────────────
-        var actionRow = new Grid { Margin = new Thickness(0, 0, 0, 0) };
-        actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        var identifyBtn = new Button
-        {
-            Tag = monitor.Index,
-            Padding = new Thickness(8, 6, 8, 6),
-            Content = "Identify",
-            Margin = new Thickness(0, 0, 4, 0)
-        };
-        identifyBtn.SetResourceReference(StyleProperty, "ModernButton");
-        identifyBtn.Background = new SolidColorBrush(Color.FromRgb(0x2D, 0x2D, 0x3F));
-        identifyBtn.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xA2, 0xED));
-        identifyBtn.Click += IdentifyMonitor_Click;
-        Grid.SetColumn(identifyBtn, 0);
-        actionRow.Children.Add(identifyBtn);
-
-        // Configure toggle button — we create the panel first so the closure captures it
-        var configPanel = CreateConfigPanel(monitor);
-        var configToggle = new Button
-        {
-            Content = "⚙  Configure",
-            Padding = new Thickness(8, 6, 8, 6),
-            Margin = new Thickness(4, 0, 0, 0)
-        };
-        configToggle.SetResourceReference(StyleProperty, "ModernButton");
-        configToggle.Background = new SolidColorBrush(Color.FromRgb(0x2D, 0x2D, 0x3F));
-        configToggle.Foreground = new SolidColorBrush(Color.FromRgb(0xA0, 0xC0, 0xFF));
-        configToggle.Click += (s, _) =>
-        {
-            bool showing = configPanel.Visibility == Visibility.Visible;
-            configPanel.Visibility = showing ? Visibility.Collapsed : Visibility.Visible;
-            configToggle.Foreground = showing
-                ? new SolidColorBrush(Color.FromRgb(0xA0, 0xC0, 0xFF))
-                : new SolidColorBrush(Color.FromRgb(0x00, 0xA2, 0xED));
-        };
-        Grid.SetColumn(configToggle, 1);
-        actionRow.Children.Add(configToggle);
-
-        stack.Children.Add(actionRow);
-        stack.Children.Add(configPanel);
-
-        card.Child = stack;
-        return card;
+        return expander;
     }
 
-    private StackPanel CreateConfigPanel(MonitorInfo monitor)
+    /// <summary>One labelled row inside a display's expander: label on the left, control on the right.</summary>
+    private static Grid SettingRow(string label, UIElement control, string? description = null)
     {
-        var configPanel = new StackPanel
+        var row = new Grid { Margin = new Thickness(0, 6, 0, 6) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(Themed(new TextBlock { Text = label }, "TextFillColorPrimaryBrush"));
+        if (description != null)
+            text.Children.Add(Themed(new TextBlock { Text = description, FontSize = 12, TextWrapping = TextWrapping.Wrap },
+                "TextFillColorSecondaryBrush"));
+        row.Children.Add(text);
+
+        Grid.SetColumn(control, 1);
+        row.Children.Add(control);
+        return row;
+    }
+
+    private StackPanel CreateConfigPanel(MonitorInfo monitor, string customName)
+    {
+        var panel = new StackPanel { Margin = new Thickness(40, 0, 0, 0) };
+
+        // Label shown instead of the model name in this app
+        var nicknameBox = new Wpf.Ui.Controls.TextBox
         {
-            Visibility = Visibility.Collapsed,
-            Margin = new Thickness(0, 12, 0, 0)
+            Text = customName, Width = 280, PlaceholderText = monitor.FriendlyName, Tag = monitor,
         };
+        nicknameBox.LostFocus += Nickname_LostFocus;
+        panel.Children.Add(SettingRow("Name in MonitorFusion", nicknameBox, "Leave empty to use the model name"));
 
-        // Separator
-        configPanel.Children.Add(new Border
-        {
-            Height = 1,
-            Background = new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x5A)),
-            Margin = new Thickness(-16, 0, -16, 12)
-        });
-
-        // ── Resolution & Refresh Rate ───────────────────────────────────────
-        configPanel.Children.Add(MakeLabel("Resolution & Refresh Rate"));
-
+        // Resolution & refresh rate
         var modes = App.MonitorService.GetAvailableModes(monitor.DeviceId);
-        var modeCombo = MakeDarkComboBox();
+        var modeCombo = new ComboBox { Width = 280 };
         int selectedModeIdx = -1;
         for (int mi = 0; mi < modes.Count; mi++)
         {
             var mode = modes[mi];
-            modeCombo.Items.Add($"{mode.Width} × {mode.Height}  @  {mode.RefreshRate} Hz");
-            if (selectedModeIdx < 0 &&
-                mode.Width == monitor.Width &&
-                mode.Height == monitor.Height &&
+            modeCombo.Items.Add($"{mode.Width} × {mode.Height}  ·  {mode.RefreshRate} Hz");
+            if (selectedModeIdx < 0 && mode.Width == monitor.Width && mode.Height == monitor.Height &&
                 mode.RefreshRate == monitor.RefreshRate)
-            {
                 selectedModeIdx = mi;
-            }
         }
         modeCombo.SelectedIndex = selectedModeIdx >= 0 ? selectedModeIdx : 0;
-        configPanel.Children.Add(modeCombo);
+        panel.Children.Add(SettingRow("Resolution and refresh rate", modeCombo));
 
-        // ── Orientation ─────────────────────────────────────────────────────
-        configPanel.Children.Add(MakeLabel("Orientation"));
-
-        var orientCombo = MakeDarkComboBox();
-        foreach (var o in new[] { "Landscape (0°)", "Portrait (90°)", "Landscape — Flipped (180°)", "Portrait — Flipped (270°)" })
+        // Orientation
+        var orientCombo = new ComboBox { Width = 280 };
+        foreach (var o in new[] { "Landscape", "Portrait", "Landscape (flipped)", "Portrait (flipped)" })
             orientCombo.Items.Add(o);
         orientCombo.SelectedIndex = Math.Clamp(monitor.Orientation, 0, 3);
-        configPanel.Children.Add(orientCombo);
+        panel.Children.Add(SettingRow("Orientation", orientCombo));
 
-        // ── Buttons: Set as Primary | Apply Settings ────────────────────────
-        var btnRow = new Grid();
-        btnRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        btnRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        // Actions
+        var identifyBtn = new Wpf.Ui.Controls.Button { Content = "Identify", Tag = monitor.Index, Margin = new Thickness(0, 0, 8, 0) };
+        identifyBtn.Click += IdentifyMonitor_Click;
 
-        var primaryBtn = new Button
+        var primaryBtn = new Wpf.Ui.Controls.Button
         {
-            Content = monitor.IsPrimary ? "✓ Primary" : "Set as Primary",
-            Padding = new Thickness(6, 6, 6, 6),
-            Margin = new Thickness(0, 0, 4, 0),
-            IsEnabled = !monitor.IsPrimary
+            Content = monitor.IsPrimary ? "Primary display" : "Make primary",
+            IsEnabled = !monitor.IsPrimary,
+            Margin = new Thickness(0, 0, 8, 0),
         };
-        primaryBtn.SetResourceReference(StyleProperty, "ModernButton");
-        primaryBtn.Background = monitor.IsPrimary
-            ? new SolidColorBrush(Color.FromRgb(0x1A, 0x3A, 0x1A))
-            : new SolidColorBrush(Color.FromRgb(0x2D, 0x2D, 0x3F));
-        primaryBtn.Foreground = monitor.IsPrimary
-            ? new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50))
-            : Brushes.White;
-        primaryBtn.Click += (s, _) =>
+        primaryBtn.Click += (_, _) =>
         {
             var (ok, msg) = App.MonitorProfileService.ApplyMonitorSettings(
-                monitor.DeviceId,
-                monitor.Width, monitor.Height, monitor.RefreshRate,
-                monitor.Orientation,
-                setPrimary: true);
-
-            if (ok) Refresh();
-            else MessageBox.Show(msg, "Set as Primary Failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+                monitor.DeviceId, monitor.Width, monitor.Height, monitor.RefreshRate,
+                monitor.Orientation, setPrimary: true);
+            if (ok) { Refresh(); ShowStatus("Primary display changed", $"{monitor.FriendlyName} is now the primary display."); }
+            else ShowStatus("Could not change the primary display", msg, InfoBarSeverity.Error);
         };
-        Grid.SetColumn(primaryBtn, 0);
-        btnRow.Children.Add(primaryBtn);
 
-        var applyBtn = new Button
-        {
-            Content = "Apply Settings",
-            Padding = new Thickness(6, 6, 6, 6),
-            Margin = new Thickness(4, 0, 0, 0)
-        };
-        applyBtn.SetResourceReference(StyleProperty, "ModernButton");
-        applyBtn.Background = new SolidColorBrush(Color.FromRgb(0x00, 0x62, 0x9D));
-        applyBtn.Foreground = Brushes.White;
-        applyBtn.Click += (s, _) =>
+        var applyBtn = new Wpf.Ui.Controls.Button { Content = "Apply", Appearance = ControlAppearance.Primary, MinWidth = 96 };
+        applyBtn.Click += (_, _) =>
         {
             int modeIdx = modeCombo.SelectedIndex;
-            if (modeIdx < 0 || modeIdx >= modes.Count)
-            {
-                MessageBox.Show("Please select a resolution.", "No Selection",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
+            if (modeIdx < 0 || modeIdx >= modes.Count) return;
             var mode = modes[modeIdx];
-            int orient = orientCombo.SelectedIndex;
 
             var (ok, msg) = App.MonitorProfileService.ApplyMonitorSettings(
-                monitor.DeviceId,
-                mode.Width, mode.Height, mode.RefreshRate,
-                orient,
-                setPrimary: false);
-
-            if (ok)
-            {
-                ShowTip($"Settings applied to {monitor.FriendlyName}.");
-                Refresh();
-            }
-            else
-            {
-                MessageBox.Show(msg, "Apply Failed", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
+                monitor.DeviceId, mode.Width, mode.Height, mode.RefreshRate,
+                orientCombo.SelectedIndex, setPrimary: false);
+            if (ok) { ShowStatus("Display settings applied", $"{monitor.FriendlyName}: {mode.Width} × {mode.Height} at {mode.RefreshRate} Hz."); Refresh(); }
+            else ShowStatus("Could not apply the display settings", msg, InfoBarSeverity.Error);
         };
-        Grid.SetColumn(applyBtn, 1);
-        btnRow.Children.Add(applyBtn);
 
-        configPanel.Children.Add(btnRow);
-        return configPanel;
-    }
-
-    private static TextBlock MakeLabel(string text) => new()
-    {
-        Text = text,
-        Foreground = new SolidColorBrush(Color.FromRgb(0xA0, 0xA0, 0xB0)),
-        FontSize = 11
-    };
-
-    private static ComboBox MakeDarkComboBox()
-    {
-        // Style the dropdown items to match the dark theme
-        var itemStyle = new Style(typeof(ComboBoxItem));
-        itemStyle.Setters.Add(new Setter(ComboBoxItem.BackgroundProperty,
-            new SolidColorBrush(Color.FromRgb(0x1A, 0x1A, 0x2E))));
-        itemStyle.Setters.Add(new Setter(ComboBoxItem.ForegroundProperty, Brushes.White));
-        itemStyle.Setters.Add(new Setter(ComboBoxItem.PaddingProperty, new Thickness(6, 3, 6, 3)));
-
-        var highlightTrigger = new Trigger { Property = ComboBoxItem.IsHighlightedProperty, Value = true };
-        highlightTrigger.Setters.Add(new Setter(ComboBoxItem.BackgroundProperty,
-            new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x5A))));
-        itemStyle.Triggers.Add(highlightTrigger);
-
-        var selectedTrigger = new Trigger { Property = ComboBoxItem.IsSelectedProperty, Value = true };
-        selectedTrigger.Setters.Add(new Setter(ComboBoxItem.BackgroundProperty,
-            new SolidColorBrush(Color.FromRgb(0x2A, 0x4A, 0x6A))));
-        itemStyle.Triggers.Add(selectedTrigger);
-
-        // Style is applied globally via App.xaml — just set margins here
-        return new ComboBox
+        var actions = new StackPanel
         {
-            Margin = new Thickness(0, 4, 0, 12),
-            ItemContainerStyle = itemStyle
+            Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 12, 0, 4),
+            Children = { identifyBtn, primaryBtn, applyBtn },
         };
+        panel.Children.Add(actions);
+        return panel;
     }
 
     private void Nickname_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (sender is not TextBox box || box.Tag is not MonitorInfo monitor) return;
+        if (sender is not System.Windows.Controls.TextBox box || box.Tag is not MonitorInfo monitor) return;
 
         var settings = App.SettingsService.Load();
         var name = box.Text.Trim();
@@ -421,77 +236,25 @@ public partial class MonitorProfileSettingsView : UserControl
             MonitorKey.Set(settings.MonitorNicknames, monitor, name);
 
         App.SettingsService.Save(settings);
-
         _arrangementCanvas.SetData(_monitors, settings.MonitorNicknames);
     }
 
     private void IdentifyMonitor_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.Tag is not int idx) return;
-
+        if (sender is not FrameworkElement { Tag: int idx }) return;
         var monitor = _monitors.FirstOrDefault(m => m.Index == idx);
         if (monitor == null) return;
 
         var settings = App.SettingsService.Load();
         MonitorKey.TryGet(settings.MonitorNicknames, monitor, out var customName);
-        string displayName = !string.IsNullOrEmpty(customName) ? customName : monitor.FriendlyName;
-
-        var content = new StackPanel
-        {
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        content.Children.Add(new TextBlock
-        {
-            Text = (monitor.Index + 1).ToString(),
-            FontSize = 96, FontWeight = FontWeights.Bold,
-            Foreground = Brushes.White,
-            HorizontalAlignment = HorizontalAlignment.Center
-        });
-        content.Children.Add(new TextBlock
-        {
-            Text = displayName,
-            FontSize = 20,
-            Foreground = new SolidColorBrush(Color.FromArgb(200, 220, 220, 220)),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Thickness(0, 8, 0, 0)
-        });
-        content.Children.Add(new TextBlock
-        {
-            Text = $"{monitor.Width} × {monitor.Height}  @  {monitor.RefreshRate} Hz",
-            FontSize = 14,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xA2, 0xED)),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
-
-        var overlay = new Window
-        {
-            WindowStyle = WindowStyle.None,
-            ResizeMode = ResizeMode.NoResize,
-            Topmost = true, ShowInTaskbar = false,
-            AllowsTransparency = true,
-            Background = new SolidColorBrush(Color.FromArgb(210, 10, 10, 25)),
-            Left = monitor.Bounds.Left, Top = monitor.Bounds.Top,
-            Width = monitor.Width, Height = monitor.Height,
-            Content = content
-        };
-        overlay.Show();
-
-        var timer = new System.Windows.Threading.DispatcherTimer
-        {
-            Interval = TimeSpan.FromSeconds(3)
-        };
-        timer.Tick += (s, _) => { overlay.Close(); timer.Stop(); };
-        timer.Start();
+        IdentifyOverlay.Show(monitor, string.IsNullOrEmpty(customName) ? null : customName);
     }
 
     // ─── Profiles ─────────────────────────────────────────────────────────────
 
     private void LoadProfiles()
     {
-        var settings = App.SettingsService.Load();
-        var profiles = settings.MonitorProfiles.ToList();
+        var profiles = App.SettingsService.Load().MonitorProfiles.ToList();
         ProfilesList.ItemsSource = profiles;
         NoProfilesLabel.Visibility = profiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -501,8 +264,7 @@ public partial class MonitorProfileSettingsView : UserControl
         string name = NewProfileNameBox.Text.Trim();
         if (string.IsNullOrEmpty(name))
         {
-            MessageBox.Show("Please enter a name for the profile.", "Validation Error",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            NewProfileNameBox.Focus();
             return;
         }
 
@@ -511,39 +273,31 @@ public partial class MonitorProfileSettingsView : UserControl
             App.MonitorProfileService.SaveCurrentProfile(name);
             NewProfileNameBox.Text = string.Empty;
             LoadProfiles();
-            ShowTip($"Layout '{name}' saved with {_monitors.Count} monitor(s).");
+            ShowStatus("Profile saved", $"'{name}' remembers the current setup of {_monitors.Count} display(s).");
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to save profile: {ex.Message}", "Error",
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowStatus("Could not save the profile", ex.Message, InfoBarSeverity.Error);
         }
     }
 
     private void ApplyProfile_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.Tag is not string profileName) return;
+        if (sender is not FrameworkElement { Tag: string profileName }) return;
 
         var (success, message) = App.MonitorProfileService.ApplyProfile(profileName);
-        if (success)
-            ShowTip($"Profile '{profileName}' applied.");
-        else
-            MessageBox.Show(message, "Apply Profile Failed",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+        if (success) { ShowStatus("Profile applied", $"'{profileName}' is active."); Refresh(); }
+        else ShowStatus("Could not apply the profile", message, InfoBarSeverity.Error);
     }
 
-    private void DeleteProfile_Click(object sender, RoutedEventArgs e)
+    private async void DeleteProfile_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button btn || btn.Tag is not string profileName) return;
-
-        if (MessageBox.Show($"Delete profile '{profileName}'?", "Confirm Delete",
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (sender is not FrameworkElement { Tag: string profileName }) return;
+        if (!await Dialogs.ConfirmAsync("Delete profile", $"Delete the display profile '{profileName}'?", "Delete")) return;
 
         App.MonitorProfileService.DeleteProfile(profileName);
         LoadProfiles();
     }
-
-    private void ProfilesList_SelectionChanged(object sender, SelectionChangedEventArgs e) { }
 
     private void ApplyLayout_Click(object sender, RoutedEventArgs e)
     {
@@ -551,24 +305,8 @@ public partial class MonitorProfileSettingsView : UserControl
         if (positions.Count == 0) return;
 
         var (ok, msg) = App.MonitorProfileService.ApplyMonitorPositions(positions);
-        if (ok)
-        {
-            ShowTip("Monitor layout applied.");
-            Refresh();
-        }
-        else
-        {
-            MessageBox.Show(msg, "Apply Layout Failed", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-    }
-
-    private void ShowTip(string message)
-    {
-        if (Application.Current.Windows.OfType<MainWindow>().FirstOrDefault() is { } mw)
-        {
-            mw.TrayIcon.ShowBalloonTip("Monitors", message,
-                Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
-        }
+        if (ok) { ShowStatus("Arrangement applied", "Windows now uses the new display positions."); Refresh(); }
+        else ShowStatus("Could not apply the arrangement", msg, InfoBarSeverity.Error);
     }
 }
 
@@ -596,7 +334,12 @@ internal class MonitorArrangementCanvas : FrameworkElement
     private string? _dragId;
     private Point   _dragOffset;   // mouse position relative to rect top-left
 
-    private static readonly Typeface _tf = new("Segoe UI");
+    private static readonly Typeface _tf = new(SystemFonts.MessageFontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+    private static readonly Typeface _tfBold = new(SystemFonts.MessageFontFamily, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+
+    /// <summary>Theme brush by key (follows light/dark mode and the accent colour).</summary>
+    private Brush ThemeBrush(string key, Color fallback)
+        => TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
     private const double SnapThreshold = 40;
 
     public MonitorArrangementCanvas()
@@ -632,9 +375,11 @@ internal class MonitorArrangementCanvas : FrameworkElement
             // Tall enough to show current layout AND to drag monitors into a full vertical stack
             double currentLayoutH = totalVH  * scaleW + pad * 2;
             double fullStackH     = totalStackH * scaleW + pad * 2;
-            double ideal = Math.Max(currentLayoutH, fullStackH);
+            // Leave some room below the current layout for dragging a display underneath,
+            // but not the full stacked height (very tall for a 32:9 monitor plus another).
+            double ideal = Math.Min(fullStackH, currentLayoutH + 60);
 
-            return new Size(w, Math.Clamp(ideal, 160, 650));
+            return new Size(w, Math.Clamp(ideal, 160, 480));
         }
         return new Size(w, 200);
     }
@@ -725,21 +470,28 @@ internal class MonitorArrangementCanvas : FrameworkElement
             if (!_rects.TryGetValue(mon.DeviceId, out var r)) continue;
 
             bool dragging = mon.DeviceId == _dragId;
-            var bg  = Frozen(dragging ? Color.FromRgb(0x3A, 0x3A, 0x5F) : Color.FromRgb(0x2D, 0x2D, 0x3F));
-            var bc  = mon.IsPrimary ? Color.FromRgb(0x00, 0xA2, 0xED)
-                    : dragging      ? Color.FromRgb(0x60, 0x80, 0xFF)
-                                    : Color.FromRgb(0x4A, 0x4A, 0x6A);
-            var pen = new Pen(Frozen(bc), mon.IsPrimary || dragging ? 2 : 1);
+            var bg = dragging
+                ? ThemeBrush("ControlFillColorSecondaryBrush", Color.FromRgb(0x3A, 0x3A, 0x3A))
+                : ThemeBrush("ControlFillColorDefaultBrush", Color.FromRgb(0x2D, 0x2D, 0x2D));
+            var border = mon.IsPrimary || dragging
+                ? ThemeBrush("AccentFillColorDefaultBrush", Color.FromRgb(0x60, 0xCD, 0xFF))
+                : ThemeBrush("ControlStrokeColorSecondaryBrush", Color.FromRgb(0x50, 0x50, 0x50));
+            var pen = new Pen(border, mon.IsPrimary || dragging ? 2 : 1);
             pen.Freeze();
 
-            dc.DrawRoundedRectangle(bg, pen, r, 2, 2);
+            // Inset by half the pen so touching displays keep a visible gap
+            var box = new Rect(r.X + 1.5, r.Y + 1.5, Math.Max(0, r.Width - 3), Math.Max(0, r.Height - 3));
+            dc.DrawRoundedRectangle(bg, pen, box, 4, 4);
 
             MonitorKey.TryGet(_nicknames, mon, out var nick);
-            string label = !string.IsNullOrEmpty(nick) ? nick : $"Display {mon.DisplayNumber}";
+            string label = !string.IsNullOrEmpty(nick) ? $"{mon.DisplayNumber}  {nick}" : mon.DisplayNumber.ToString();
+            var primaryText = ThemeBrush("TextFillColorPrimaryBrush", Colors.White);
+            var secondaryText = ThemeBrush("TextFillColorSecondaryBrush", Color.FromRgb(0xC8, 0xC8, 0xC8));
+            double big = Math.Clamp(r.Height * 0.22, 12, 28);
 
             var ft = new FormattedText(label,
                 System.Globalization.CultureInfo.InvariantCulture,
-                FlowDirection.LeftToRight, _tf, 10, Frozen(Colors.White), dpi)
+                FlowDirection.LeftToRight, _tfBold, big, primaryText, dpi)
             {
                 MaxTextWidth = Math.Max(r.Width - 6, 1),
                 Trimming     = TextTrimming.CharacterEllipsis
@@ -747,10 +499,10 @@ internal class MonitorArrangementCanvas : FrameworkElement
 
             if (r.Height > 36)
             {
-                var sub = new FormattedText($"{mon.Width}×{mon.Height}",
+                var sub = new FormattedText($"{mon.Width} × {mon.Height}",
                     System.Globalization.CultureInfo.InvariantCulture,
-                    FlowDirection.LeftToRight, _tf, 9,
-                    Frozen(Color.FromRgb(0xA0, 0xA0, 0xB0)), dpi);
+                    FlowDirection.LeftToRight, _tf, Math.Clamp(big * 0.5, 11, 13),
+                    secondaryText, dpi);
                 double totalH2 = ft.Height + sub.Height + 2;
                 double ly = r.Y + (r.Height - totalH2) / 2;
                 dc.DrawText(ft,  new Point(r.X + (r.Width - ft.Width)  / 2, ly));

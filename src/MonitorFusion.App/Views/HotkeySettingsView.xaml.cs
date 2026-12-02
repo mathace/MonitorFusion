@@ -1,21 +1,18 @@
-using System.ComponentModel;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using MonitorFusion.Core.Models;
-using MonitorFusion.Core.Services;
 
 namespace MonitorFusion.App.Views;
 
+/// <summary>Global hotkey list. Shortcuts are recorded inline and applied immediately.</summary>
 public partial class HotkeySettingsView : UserControl
 {
     private HotkeySettings _settings = new();
     private List<HotkeyViewModel> _viewModels = new();
-    private HotkeyViewModel? _selectedHotkey;
-
-    // We use this to track what keys are physically pressed down during recording
-    private readonly HashSet<Key> _pressedKeys = new();
+    private HotkeyViewModel? _editing;
 
     public HotkeySettingsView()
     {
@@ -25,132 +22,100 @@ public partial class HotkeySettingsView : UserControl
 
     private void LoadSettings()
     {
-        var appSettings = App.SettingsService.Load();
-        _settings = appSettings.Hotkeys ?? new HotkeySettings();
-        
-        // Build ViewModels to make display nice
+        _settings = App.SettingsService.Load().Hotkeys ?? new HotkeySettings();
         _viewModels = _settings.Bindings.Select(b => new HotkeyViewModel(b)).ToList();
         HotkeysList.ItemsSource = _viewModels;
     }
 
-    private void HotkeysList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void Edit_Click(object sender, RoutedEventArgs e)
     {
-        _selectedHotkey = HotkeysList.SelectedItem as HotkeyViewModel;
-        
-        if (_selectedHotkey != null)
-        {
-            EditPanel.Visibility = Visibility.Visible;
-            ListeningBox.Text = "Click here to record new shortcut...";
-            ErrorText.Visibility = Visibility.Collapsed;
-        }
-        else
-        {
-            EditPanel.Visibility = Visibility.Collapsed;
-        }
+        if ((sender as FrameworkElement)?.Tag is not HotkeyViewModel vm) return;
+        _editing = vm;
+        EditTitle.Text = vm.ActionName;
+        ListeningBox.Text = vm.IsBound ? vm.DisplayString : "";
+        ErrorText.Visibility = Visibility.Collapsed;
+        EditPanel.Visibility = Visibility.Visible;
+        Dispatcher.BeginInvoke(() => ListeningBox.Focus(), System.Windows.Threading.DispatcherPriority.Input);
     }
 
     private void HotkeyEnable_Changed(object sender, RoutedEventArgs e)
     {
-        if (sender is CheckBox cb && cb.Tag is string actionId)
-        {
-            var binding = _settings.Bindings.FirstOrDefault(b => b.Action == actionId);
-            if (binding != null)
-            {
-                binding.Enabled = cb.IsChecked == true;
-                SaveAndApplySettings();
-            }
-        }
+        if (sender is not ToggleButton toggle || toggle.Tag is not string actionId) return;
+        var binding = _settings.Bindings.FirstOrDefault(b => b.Action == actionId);
+        bool enabled = toggle.IsChecked == true;
+        if (binding == null || binding.Enabled == enabled) return; // initial binding, nothing changed
+        binding.Enabled = enabled;
+        SaveAndApplySettings();
     }
 
     private void ListeningBox_GotFocus(object sender, RoutedEventArgs e)
     {
-        ListeningBox.Text = "Listening... Press keys now";
-        ListeningBox.BorderBrush = System.Windows.Media.Brushes.Yellow;
-        _pressedKeys.Clear();
+        if (string.IsNullOrEmpty(ListeningBox.Text)) ListeningBox.Text = "Listening…";
     }
 
-    private void ListeningBox_LostFocus(object sender, RoutedEventArgs e)
-    {
-        ListeningBox.BorderBrush = Application.Current.Resources["AccentBrush"] as System.Windows.Media.Brush;
-        _pressedKeys.Clear();
-    }
+    private void ListeningBox_LostFocus(object sender, RoutedEventArgs e) { }
 
     private void ListeningBox_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         e.Handled = true;
+        Key key = e.Key == Key.System ? e.SystemKey : e.Key;
 
-        Key key = (e.Key == Key.System ? e.SystemKey : e.Key);
-        
-        // Ignore standalone modifiers
-        if (key == Key.LeftShift || key == Key.RightShift ||
-            key == Key.LeftCtrl || key == Key.RightCtrl ||
-            key == Key.LeftAlt || key == Key.RightAlt ||
-            key == Key.LWin || key == Key.RWin)
-        {
+        if (key == Key.Escape) { CloseEditor(); return; }
+
+        // Wait for a non-modifier key
+        if (key is Key.LeftShift or Key.RightShift or Key.LeftCtrl or Key.RightCtrl
+            or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin)
             return;
-        }
 
-        // We got a real key. Look at modifiers.
         var modifiers = Keyboard.Modifiers;
         var modifierStr = new StringBuilder();
-        
         if (modifiers.HasFlag(ModifierKeys.Control)) modifierStr.Append("Ctrl+");
         if (modifiers.HasFlag(ModifierKeys.Alt)) modifierStr.Append("Alt+");
         if (modifiers.HasFlag(ModifierKeys.Shift)) modifierStr.Append("Shift+");
         if (modifiers.HasFlag(ModifierKeys.Windows)) modifierStr.Append("Win+");
 
         string keyStr = key.ToString();
-        // Friendly corrections
         if (key >= Key.D0 && key <= Key.D9) keyStr = keyStr.Replace("D", "");
-        
-        string fullShortcut = modifierStr.ToString() + keyStr;
-        
+
         if (modifierStr.Length == 0)
         {
-            ErrorText.Text = "Hotkeys must include at least one modifier (Ctrl, Alt, Shift, Win).";
+            ErrorText.Text = "Add at least one modifier key (Ctrl, Alt, Shift or Win).";
             ErrorText.Visibility = Visibility.Visible;
             return;
         }
 
-        ListeningBox.Text = fullShortcut;
-        ErrorText.Visibility = Visibility.Collapsed;
-
-        if (_selectedHotkey != null)
+        ListeningBox.Text = modifierStr + keyStr;
+        if (_editing != null)
         {
-            _selectedHotkey.Binding.Modifiers = modifierStr.ToString().TrimEnd('+');
-            _selectedHotkey.Binding.Key = keyStr;
+            _editing.Binding.Modifiers = modifierStr.ToString().TrimEnd('+');
+            _editing.Binding.Key = keyStr;
+            SaveAndApplySettings();
         }
-        
-        // Move focus out to stop listening immediately after one combo
-        Apply_Click(null, null);
+        CloseEditor();
     }
 
     private void Clear_Click(object sender, RoutedEventArgs e)
     {
-        if (_selectedHotkey != null)
-        {
-            _selectedHotkey.Binding.Modifiers = "";
-            _selectedHotkey.Binding.Key = "";
-            SaveAndApplySettings();
-            
-            EditPanel.Visibility = Visibility.Collapsed;
-            HotkeysList.SelectedItem = null;
-        }
+        if (_editing == null) return;
+        _editing.Binding.Modifiers = "";
+        _editing.Binding.Key = "";
+        SaveAndApplySettings();
+        CloseEditor();
     }
 
-    private void Apply_Click(object? sender, RoutedEventArgs? e)
+    private void Cancel_Click(object sender, RoutedEventArgs e) => CloseEditor();
+
+    private void CloseEditor()
     {
-        if (_selectedHotkey != null && !string.IsNullOrEmpty(_selectedHotkey.Binding.Key))
-        {
-            SaveAndApplySettings();
-            EditPanel.Visibility = Visibility.Collapsed;
-            HotkeysList.SelectedItem = null;
-        }
+        _editing = null;
+        EditPanel.Visibility = Visibility.Collapsed;
     }
 
     private void SaveAndApplySettings()
     {
-        HotkeysList.Items.Refresh(); // Update the UI list
+        // Rebuild rows so the keycaps reflect the new binding
+        HotkeysList.ItemsSource = null;
+        HotkeysList.ItemsSource = _viewModels;
 
         var appSettings = App.SettingsService.Load();
         appSettings.Hotkeys = _settings;
@@ -166,43 +131,34 @@ public class HotkeyViewModel
 {
     public HotkeyBinding Binding { get; }
 
-    public HotkeyViewModel(HotkeyBinding binding)
-    {
-        Binding = binding;
-    }
+    public HotkeyViewModel(HotkeyBinding binding) => Binding = binding;
 
     public string ActionId => Binding.Action;
-    
-    public string ActionName
-    {
-        get
-        {
-            return Binding.Action switch
-            {
-                "MoveWindowNextMonitor" => "Move Window to Next Monitor",
-                "MoveWindowPrevMonitor" => "Move Window to Prev Monitor",
-                "MaximizeWindow" => "Maximize Window",
-                "MinimizeWindow" => "Minimize Window",
-                "SpanWindow" => "Span Window Across Monitors",
-                "CenterWindow" => "Center Window on Monitor",
-                "SaveWindowPositions" => "Quick Save Window Positions",
-                "RestoreWindowPositions" => "Quick Restore Window Positions",
-                "NextWallpaper" => "Next Wallpaper (Rotation)",
-                "ToggleFocusMode" => "Toggle Focus Mode",
-                _ => Binding.Action
-            };
-        }
-    }
 
-    public string DisplayString
+    public string ActionName => Binding.Action switch
     {
-        get
-        {
-            if (string.IsNullOrEmpty(Binding.Key)) return "Not Bound";
-            if (string.IsNullOrEmpty(Binding.Modifiers)) return Binding.Key;
-            return $"{Binding.Modifiers}+{Binding.Key}";
-        }
-    }
+        "MoveWindowNextMonitor" => "Move window to the next monitor",
+        "MoveWindowPrevMonitor" => "Move window to the previous monitor",
+        "MaximizeWindow" => "Maximize window",
+        "MinimizeWindow" => "Minimize window",
+        "SpanWindow" => "Stretch window across all monitors",
+        "CenterWindow" => "Center window on its monitor",
+        "SaveWindowPositions" => "Save window positions",
+        "RestoreWindowPositions" => "Restore window positions",
+        "NextWallpaper" => "Next wallpaper",
+        "ToggleFocusMode" => "Turn focus mode on or off",
+        _ => Binding.Action
+    };
+
+    public bool IsBound => !string.IsNullOrEmpty(Binding.Key);
+
+    /// <summary>The shortcut split into keys for keycap display, e.g. ["Ctrl", "Alt", "Right"].</summary>
+    public IReadOnlyList<string> Keys => !IsBound
+        ? Array.Empty<string>()
+        : (string.IsNullOrEmpty(Binding.Modifiers) ? Binding.Key : $"{Binding.Modifiers}+{Binding.Key}")
+            .Split('+', StringSplitOptions.RemoveEmptyEntries);
+
+    public string DisplayString => string.Join(" + ", Keys);
 
     public bool IsEnabled
     {

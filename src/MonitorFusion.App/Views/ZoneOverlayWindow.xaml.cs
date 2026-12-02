@@ -24,24 +24,23 @@ public partial class ZoneOverlayWindow : Window
     private const int GWL_EXSTYLE       = -20;
     private const int WS_EX_TRANSPARENT = 0x00000020;
 
-    // ── Frozen brushes (created once, shared across all instances) ─────────────
-    private static readonly SolidColorBrush _normalFill;
-    private static readonly SolidColorBrush _normalBorder;
-    private static readonly SolidColorBrush _hoverFill;
-    private static readonly SolidColorBrush _hoverBorder;
-    private static readonly SolidColorBrush _labelBrush;
-
-    static ZoneOverlayWindow()
-    {
-        _normalFill   = Frozen(Color.FromArgb(60,  80, 120, 220));
-        _normalBorder = Frozen(Color.FromArgb(180, 100, 150, 255));
-        _hoverFill    = Frozen(Color.FromArgb(120, 120, 180, 255));
-        _hoverBorder  = Frozen(Color.FromArgb(255, 160, 210, 255));
-        _labelBrush   = Frozen(Colors.White);
-    }
+    // ── Brushes: the system accent colour, like FancyZones ─────────────────────
+    private SolidColorBrush _normalFill = null!, _normalBorder = null!, _hoverFill = null!, _hoverBorder = null!;
+    private static readonly SolidColorBrush _labelBrush = Frozen(Colors.White);
 
     private static SolidColorBrush Frozen(Color c)
     { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+
+    /// <summary>Re-reads the accent colour (it can change while the app runs).</summary>
+    private void UpdateBrushes()
+    {
+        var accent = (Application.Current.TryFindResource("AccentFillColorDefaultBrush") as SolidColorBrush)?.Color
+                     ?? Color.FromRgb(0x60, 0xCD, 0xFF);
+        _normalFill   = Frozen(Color.FromArgb(0x30, accent.R, accent.G, accent.B));
+        _normalBorder = Frozen(Color.FromArgb(0xB0, accent.R, accent.G, accent.B));
+        _hoverFill    = Frozen(Color.FromArgb(0x70, accent.R, accent.G, accent.B));
+        _hoverBorder  = Frozen(Color.FromArgb(0xFF, accent.R, accent.G, accent.B));
+    }
 
     // ── Instance state ─────────────────────────────────────────────────────────
     private MonitorInfo? _monitor;
@@ -71,6 +70,7 @@ public partial class ZoneOverlayWindow : Window
     {
         _monitor = monitor;
         _zones   = zones;
+        UpdateBrushes();
 
         // Bounds are physical pixels; WPF sizes are DIPs. Place via Win32, draw in DIPs.
         PhysicalPlacement.Place(this, monitor.Bounds);

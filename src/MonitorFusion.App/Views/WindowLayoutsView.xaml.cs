@@ -19,7 +19,7 @@ public partial class WindowLayoutsView : UserControl
     {
         _loading = true;
         AutoRestoreCheck.IsChecked = App.SettingsService.Load().DisplayRestore.Enabled;
-        AutoRestoreLogHint.Text = "Log: " + System.IO.Path.Combine(
+        AutoRestoreLogHint.Text = "Activity log: " + System.IO.Path.Combine(
             System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData),
             "MonitorFusion", "logs", "display-restore.log");
         _loading = false;
@@ -40,10 +40,11 @@ public partial class WindowLayoutsView : UserControl
         var viewModels = settings.WindowProfiles.Select(p => new LayoutViewModel
         {
             Name = p.Name,
-            WindowCount = $"{p.Windows.Count} apps active"
+            WindowCount = p.Windows.Count == 1 ? "1 window" : $"{p.Windows.Count} windows"
         }).OrderBy(x => x.Name).ToList();
 
         LayoutsList.ItemsSource = viewModels;
+        NoLayoutsPanel.Visibility = viewModels.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async void Restore_Click(object sender, RoutedEventArgs e)
@@ -67,14 +68,11 @@ public partial class WindowLayoutsView : UserControl
         }
     }
 
-    private void Delete_Click(object sender, RoutedEventArgs e)
+    private async void Delete_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button btn && btn.Tag is string name)
         {
-            var result = MessageBox.Show($"Are you sure you want to delete the layout '{name}'?", 
-                                         "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            
-            if (result == MessageBoxResult.Yes)
+            if (await Services.Dialogs.ConfirmAsync("Delete layout", $"Delete the saved layout '{name}'?", "Delete"))
             {
                 var settings = App.SettingsService.Load();
                 settings.WindowProfiles.RemoveAll(p => p.Name == name);

@@ -3,23 +3,34 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using MonitorFusion.Core.Models;
+using Wpf.Ui.Controls;
+using Button = System.Windows.Controls.Button;
+using TextBlock = System.Windows.Controls.TextBlock;
+using TextBox = System.Windows.Controls.TextBox;
 
 namespace MonitorFusion.App.Views;
 
 public partial class ZoneLayoutEditorView : UserControl
 {
-    // Colors for zone preview rectangles (cycles through these)
-    private static readonly Color[] ZoneColors =
+    /// <summary>Templates offered in the picker, in display order.</summary>
+    private static readonly (string Tag, string Label)[] Templates =
     {
-        Color.FromRgb(100, 100, 220),
-        Color.FromRgb(220, 100, 100),
-        Color.FromRgb(100, 200, 100),
-        Color.FromRgb(220, 160,  50),
-        Color.FromRgb(160,  80, 220),
-        Color.FromRgb( 50, 200, 200),
-        Color.FromRgb(220,  80, 180),
-        Color.FromRgb(180, 200,  50),
+        ("HalvesH",       "Two columns"),
+        ("ThirdsH",       "Three columns"),
+        ("FourCols",      "Four columns"),
+        ("Ultrawide",     "Focus centre"),
+        ("MainSide",      "Main + side"),
+        ("CenterStacked", "Centre + stacked sides"),
+        ("Grid3x2",       "Grid 3 × 2"),
+        ("Quadrants",     "Grid 2 × 2"),
+        ("HalvesV",       "Two rows"),
+        ("ThirdsV",       "Three rows"),
     };
+
+    /// <summary>The system accent colour (zones are drawn in it, like FancyZones).</summary>
+    private static Color Accent =>
+        (Application.Current.TryFindResource("AccentFillColorDefaultBrush") as SolidColorBrush)?.Color
+        ?? Color.FromRgb(0x60, 0xCD, 0xFF);
 
     private ZoneSettings _settings = new();
     private MonitorInfo? _selectedMonitor;
@@ -76,7 +87,7 @@ public partial class ZoneLayoutEditorView : UserControl
         {
             var item = new ComboBoxItem
             {
-                Content = $"{m.FriendlyName}  ({m.Width}×{m.Height}){(m.IsPrimary ? "  [Primary]" : "")}",
+                Content = $"{m.DisplayNumber}  {m.FriendlyName}  ·  {m.Width} × {m.Height}{(m.IsPrimary ? "  ·  primary" : "")}",
                 Tag     = m
             };
             MonitorCombo.Items.Add(item);
@@ -107,6 +118,52 @@ public partial class ZoneLayoutEditorView : UserControl
 
         RebuildZoneList();
         DrawPreview();
+        BuildTemplatePicker();
+    }
+
+    /// <summary>Template buttons with a miniature of each layout at the selected monitor's aspect ratio.</summary>
+    private void BuildTemplatePicker()
+    {
+        PresetPanel.Children.Clear();
+        double aspect = _selectedMonitor is { Width: > 0, Height: > 0 } m ? (double)m.Width / m.Height : 16.0 / 9;
+        const double thumbW = 128;
+        double thumbH = Math.Clamp(thumbW / aspect, 28, 80);
+
+        foreach (var (tag, label) in Templates)
+        {
+            var canvas = new Canvas { Width = thumbW, Height = thumbH };
+            foreach (var z in BuildPreset(tag))
+            {
+                var r = new Rectangle
+                {
+                    Width = Math.Max(0, z.WidthPct * thumbW - 2), Height = Math.Max(0, z.HeightPct * thumbH - 2),
+                    RadiusX = 2, RadiusY = 2, StrokeThickness = 1,
+                    Stroke = new SolidColorBrush(Accent),
+                    Fill = new SolidColorBrush(Color.FromArgb(0x30, Accent.R, Accent.G, Accent.B)),
+                };
+                Canvas.SetLeft(r, z.LeftPct * thumbW + 1);
+                Canvas.SetTop(r, z.TopPct * thumbH + 1);
+                canvas.Children.Add(r);
+            }
+
+            var caption = new TextBlock
+            {
+                Text = label, FontSize = 12, Margin = new Thickness(0, 8, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Center,
+            };
+            caption.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
+
+            var button = new Button
+            {
+                Tag = tag,
+                Padding = new Thickness(10),
+                Margin = new Thickness(0, 0, 8, 8),
+                Content = new StackPanel { Children = { canvas, caption } },
+                ToolTip = label,
+            };
+            button.Click += Preset_Click;
+            PresetPanel.Children.Add(button);
+        }
     }
 
     // ── Zone list UI ───────────────────────────────────────────────────────────
@@ -117,102 +174,73 @@ public partial class ZoneLayoutEditorView : UserControl
         NoZonesLabel.Visibility = _currentZones.Count == 0
             ? Visibility.Visible : Visibility.Collapsed;
 
+        ZoneHeaderRow.Visibility = _currentZones.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         for (int i = 0; i < _currentZones.Count; i++)
-        {
-            var zone  = _currentZones[i];
-            var color = ZoneColors[i % ZoneColors.Length];
-            ZoneList.Items.Add(BuildZoneRow(zone, color, i));
-        }
+            ZoneList.Items.Add(BuildZoneRow(_currentZones[i], i));
     }
 
-    private UIElement BuildZoneRow(ZoneDefinition zone, Color color, int index)
+    private UIElement BuildZoneRow(ZoneDefinition zone, int index)
     {
         var grid = new Grid { Margin = new Thickness(0, 2, 0, 2) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
+        foreach (var w in new[] { 36.0, -1, 84, 84, 84, 84, 44 })
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = w < 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(w) });
 
-        // Color swatch
-        var swatch = new Rectangle
+        // Zone number, matching the label in the preview
+        var numberText = new TextBlock
         {
-            Width = 10, Height = 10,
-            Fill = new SolidColorBrush(color),
-            VerticalAlignment = VerticalAlignment.Center
+            Text = (index + 1).ToString(), FontSize = 12, FontWeight = FontWeights.SemiBold,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
         };
-        Grid.SetColumn(swatch, 0);
-
-        // Name
-        var nameBox = MakeTextBox(zone.Name, 120);
-        nameBox.TextChanged += (s, e) =>
+        numberText.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
+        var number = new Border
         {
-            zone.Name = nameBox.Text;
-            DrawPreview();
+            Width = 24, Height = 24, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
+            BorderBrush = new SolidColorBrush(Accent),
+            Background = new SolidColorBrush(Color.FromArgb(0x30, Accent.R, Accent.G, Accent.B)),
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
+            Child = numberText,
         };
-        Grid.SetColumn(nameBox, 1);
 
-        // Left, Top, Width, Height percent inputs
+        var nameBox = MakeTextBox(zone.Name);
+        nameBox.TextChanged += (_, _) => { zone.Name = nameBox.Text; DrawPreview(); };
+
         var leftBox   = MakePctBox(zone.LeftPct   * 100);
         var topBox    = MakePctBox(zone.TopPct    * 100);
         var widthBox  = MakePctBox(zone.WidthPct  * 100);
         var heightBox = MakePctBox(zone.HeightPct * 100);
+        leftBox.TextChanged   += (_, _) => { if (TryParsePct(leftBox.Text,   out var v)) { zone.LeftPct   = v; DrawPreview(); } };
+        topBox.TextChanged    += (_, _) => { if (TryParsePct(topBox.Text,    out var v)) { zone.TopPct    = v; DrawPreview(); } };
+        widthBox.TextChanged  += (_, _) => { if (TryParsePct(widthBox.Text,  out var v)) { zone.WidthPct  = v; DrawPreview(); } };
+        heightBox.TextChanged += (_, _) => { if (TryParsePct(heightBox.Text, out var v)) { zone.HeightPct = v; DrawPreview(); } };
 
-        leftBox.TextChanged   += (s, e) => { if (TryParsePct(leftBox.Text,   out var v)) { zone.LeftPct   = v; DrawPreview(); } };
-        topBox.TextChanged    += (s, e) => { if (TryParsePct(topBox.Text,    out var v)) { zone.TopPct    = v; DrawPreview(); } };
-        widthBox.TextChanged  += (s, e) => { if (TryParsePct(widthBox.Text,  out var v)) { zone.WidthPct  = v; DrawPreview(); } };
-        heightBox.TextChanged += (s, e) => { if (TryParsePct(heightBox.Text, out var v)) { zone.HeightPct = v; DrawPreview(); } };
-
-        Grid.SetColumn(leftBox,   2);
-        Grid.SetColumn(topBox,    3);
-        Grid.SetColumn(widthBox,  4);
-        Grid.SetColumn(heightBox, 5);
-
-        // Delete button
-        var deleteBtn = new Button
+        var deleteBtn = new Wpf.Ui.Controls.Button
         {
-            Content = "✕",
-            FontSize = 11,
-            Width = 28, Height = 24,
+            Appearance = ControlAppearance.Transparent,
+            Icon = new SymbolIcon { Symbol = SymbolRegular.Delete24 },
+            ToolTip = "Remove zone",
             Margin = new Thickness(4, 0, 0, 0),
-            Background = new SolidColorBrush(Color.FromRgb(80, 30, 30)),
-            Foreground = Brushes.White,
-            BorderThickness = new Thickness(0),
-            Cursor = System.Windows.Input.Cursors.Hand
+            HorizontalAlignment = HorizontalAlignment.Right,
         };
-        deleteBtn.Click += (s, e) =>
-        {
-            _currentZones.Remove(zone);
-            RebuildZoneList();
-            DrawPreview();
-        };
-        Grid.SetColumn(deleteBtn, 6);
+        deleteBtn.Click += (_, _) => { _currentZones.Remove(zone); RebuildZoneList(); DrawPreview(); };
 
-        grid.Children.Add(swatch);
-        grid.Children.Add(nameBox);
-        grid.Children.Add(leftBox);
-        grid.Children.Add(topBox);
-        grid.Children.Add(widthBox);
-        grid.Children.Add(heightBox);
-        grid.Children.Add(deleteBtn);
-
+        UIElement[] cells = { number, nameBox, leftBox, topBox, widthBox, heightBox, deleteBtn };
+        for (int c = 0; c < cells.Length; c++) { Grid.SetColumn(cells[c], c); grid.Children.Add(cells[c]); }
         return grid;
     }
 
-    private static TextBox MakeTextBox(string text, double width) => new()
+    private static TextBox MakeTextBox(string text) => new()
     {
-        Text = text, Width = width, Margin = new Thickness(0, 0, 6, 0),
-        Padding = new Thickness(4, 2, 4, 2),
-        Background = new SolidColorBrush(Color.FromRgb(30, 30, 50)),
-        Foreground = Brushes.White,
-        BorderBrush = new SolidColorBrush(Color.FromRgb(80, 80, 120)),
-        BorderThickness = new Thickness(1)
+        Text = text,
+        Margin = new Thickness(0, 0, 6, 0),
+        VerticalContentAlignment = VerticalAlignment.Center,
     };
 
-    private static TextBox MakePctBox(double value) =>
-        MakeTextBox(Math.Round(value, 1).ToString(), 52);
+    private static TextBox MakePctBox(double value)
+    {
+        var box = MakeTextBox(Math.Round(value, 1).ToString());
+        box.TextAlignment = TextAlignment.Right;
+        return box;
+    }
 
     private static bool TryParsePct(string text, out double value)
     {
@@ -245,10 +273,23 @@ public partial class ZoneLayoutEditorView : UserControl
 
         const double pad = 3;
 
+        if (_currentZones.Count == 0)
+        {
+            var hint = new TextBlock
+            {
+                Text = "No zones yet. Pick a template below or add a zone.",
+                Width = previewW, TextAlignment = TextAlignment.Center,
+            };
+            hint.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
+            Canvas.SetTop(hint, previewH / 2 - 10);
+            PreviewCanvas.Children.Add(hint);
+            return;
+        }
+
+        var color = Accent;
         for (int i = 0; i < _currentZones.Count; i++)
         {
-            var zone  = _currentZones[i];
-            var color = ZoneColors[i % ZoneColors.Length];
+            var zone = _currentZones[i];
 
             // Snap to whole pixels so adjacent zones share a crisp pixel boundary
             double x = Math.Round(zone.LeftPct   * previewW);
@@ -261,7 +302,7 @@ public partial class ZoneLayoutEditorView : UserControl
             {
                 Width           = Math.Max(0, w - pad * 2),
                 Height          = Math.Max(0, h - pad * 2),
-                Fill            = new SolidColorBrush(Color.FromArgb(90, color.R, color.G, color.B)),
+                Fill            = new SolidColorBrush(Color.FromArgb(0x38, color.R, color.G, color.B)),
                 Stroke          = new SolidColorBrush(color),
                 StrokeThickness = 1.5,
                 RadiusX = 4, RadiusY = 4
@@ -278,14 +319,14 @@ public partial class ZoneLayoutEditorView : UserControl
                 Child  = new TextBlock
                 {
                     Text                = (i + 1).ToString(),
-                    Foreground          = new SolidColorBrush(color),
-                    FontSize            = Math.Clamp(Math.Min(w, h) * 0.28, 10, 40),
-                    FontWeight          = FontWeights.Bold,
+                    FontSize            = Math.Clamp(Math.Min(w, h) * 0.28, 10, 36),
+                    FontWeight          = FontWeights.SemiBold,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment   = VerticalAlignment.Center,
                     TextAlignment       = TextAlignment.Center
                 }
             };
+            ((TextBlock)labelBorder.Child).SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
             Canvas.SetLeft(labelBorder, x + pad);
             Canvas.SetTop(labelBorder,  y + pad);
             PreviewCanvas.Children.Add(labelBorder);
@@ -417,24 +458,23 @@ public partial class ZoneLayoutEditorView : UserControl
     {
         if (_loading) return;
         SaveGlobalSettings();
+        App.ZoneService.ReloadSettings();
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        if (_selectedMonitor == null)
-        {
-            MessageBox.Show("Please select a monitor first.", "No Monitor Selected",
-                MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
+        if (_selectedMonitor == null) return;
 
         SaveGlobalSettings();
         SaveLayoutForCurrentMonitor();
 
         App.ZoneService.ReloadSettings();
 
-        MessageBox.Show("Zone layout saved!", "Saved",
-            MessageBoxButton.OK, MessageBoxImage.Information);
+        StatusBar.Title = "Layout saved";
+        StatusBar.Message = _currentZones.Count == 0
+            ? $"{_selectedMonitor.FriendlyName} has no zones now."
+            : $"{_currentZones.Count} zones on {_selectedMonitor.FriendlyName}. Drag a window to try them.";
+        StatusBar.IsOpen = true;
     }
 
     private void SaveGlobalSettings()

@@ -57,7 +57,7 @@ public partial class App : Application
                 $"MonitorFusion encountered an unexpected error and needs to close.\n\n" +
                 $"{args.Exception.Message}\n\n" +
                 $"A crash log has been saved to:\n{logPath}",
-                "MonitorFusion — Unexpected Error",
+                "MonitorFusion: unexpected error",
                 MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
             Shutdown();
@@ -137,9 +137,14 @@ public partial class App : Application
         // Start() checks the Enabled setting itself.
         DisplayRestoreService.Start();
 
-        // Show splash screen
-        var splash = new Views.SplashWindow();
-        splash.Show();
+        // Match the Windows light/dark theme and accent colour.
+        Wpf.Ui.Appearance.ApplicationThemeManager.ApplySystemTheme();
+
+        var mainWindow = new Views.MainWindow();
+        MainWindow = mainWindow;
+        mainWindow.InitializeBackgroundServices();   // hotkeys and hooks work while hidden in the tray
+        if (!settings.General.StartMinimized)
+            mainWindow.Show();
     }
 
     private void BringToFront()

@@ -6,14 +6,20 @@ using MonitorFusion.Core.Services;
 
 namespace MonitorFusion.App.Views;
 
+/// <summary>Secondary-monitor taskbar settings. Changes apply immediately (slider changes are debounced).</summary>
 public partial class TaskbarSettingsView : UserControl
 {
     private TaskbarSettings _settings = new();
     private bool _isInitializing = true;
 
+    // Re-creating the taskbar windows on every slider tick would flicker; apply once the value rests.
+    private readonly System.Windows.Threading.DispatcherTimer _applyTimer =
+        new() { Interval = TimeSpan.FromMilliseconds(400) };
+
     public TaskbarSettingsView()
     {
         InitializeComponent();
+        _applyTimer.Tick += (_, _) => { _applyTimer.Stop(); Apply(); };
         LoadSettings();
     }
 
@@ -49,14 +55,15 @@ public partial class TaskbarSettingsView : UserControl
     private void Setting_Changed(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
-
-        UpdateSettingsFromUI();
+        _applyTimer.Stop();
+        _applyTimer.Start();
     }
 
     private void PositionCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_isInitializing) return;
-        UpdateSettingsFromUI();
+        _applyTimer.Stop();
+        _applyTimer.Start();
     }
 
     private void UpdateSettingsFromUI()
@@ -72,7 +79,7 @@ public partial class TaskbarSettingsView : UserControl
         }
     }
 
-    private void Save_Click(object sender, RoutedEventArgs e)
+    private void Apply()
     {
         UpdateSettingsFromUI();
 
@@ -82,7 +89,5 @@ public partial class TaskbarSettingsView : UserControl
         
         // Notify TaskbarService to reload settings and instantly spawn/destroy taskbars
         App.TaskbarService.ReloadSettings();
-        
-        MessageBox.Show("Taskbar settings saved and applied!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 }
