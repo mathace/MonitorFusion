@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using MonitorFusion.Core.Models;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Processing;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace MonitorFusion.Core.Services;
 
@@ -15,12 +15,18 @@ namespace MonitorFusion.Core.Services;
 public class WallpaperService
 {
     private readonly MonitorDetectionService _monitorService;
+    private readonly IImageProcessor? _imageProcessor;
     private System.Timers.Timer? _rotationTimer;
     private readonly Random _random = new();
 
-    public WallpaperService(MonitorDetectionService monitorService)
+    /// <param name="imageProcessor">
+    /// Applies image adjustments (brightness, blur, …). Without one, adjustments are ignored
+    /// and the original image is used.
+    /// </param>
+    public WallpaperService(MonitorDetectionService monitorService, IImageProcessor? imageProcessor = null)
     {
         _monitorService = monitorService;
+        _imageProcessor = imageProcessor;
         CleanupTempCache();
     }
 
@@ -317,28 +323,32 @@ public class WallpaperService
 
         System.Diagnostics.Debug.WriteLine($"[WallpaperService] ProcessImage called for '{sourcePath}'. HasAdjustments: {hasAdjustments}");
 
-        if (!hasAdjustments)
+        if (!hasAdjustments || _imageProcessor == null)
             return sourcePath;
 
         try
         {
             var tempFolder = GetTempFolder();
             
-            // Create a unique filename based on source and adjustment hash so we don't re-process identical settings unnecessarily
-            int hash1 = HashCode.Combine(sourcePath, adjustments.Brightness, adjustments.Contrast, adjustments.Grayscale, adjustments.Sepia, adjustments.Invert);
-            int hash2 = HashCode.Combine(adjustments.Blur, adjustments.Rotation, adjustments.FlipHorizontal, adjustments.FlipVertical);
-            int hash = HashCode.Combine(hash1, hash2);
-            
-            string ext = Path.GetExtension(sourcePath);
-            if (string.IsNullOrEmpty(ext)) ext = ".jpg";
-            
-            // Use a stable, deterministic ID from the monitor key rather than GetHashCode()
-            // (GetHashCode is randomized per-run in .NET and would defeat the cache)
-            uint stableId = 0;
-            foreach (char c in MonitorKey.For(monitor)) stableId = stableId * 31 + c;
-            string tempPath = Path.Combine(tempFolder, $"wp_{stableId}_{Math.Abs(hash)}{ext}");
+            // Cache file name from a deterministic hash of the monitor, the source file and the
+            // adjustments. (HashCode/GetHashCode are randomised per process, which made the
+            // cache miss on every run.) The source's size and timestamp are included so an
+            // edited image is processed again.
+            var info = new FileInfo(sourcePath);
+            string cacheKey = string.Join("|",
+                MonitorKey.For(monitor), Path.GetFullPath(sourcePath), info.Length, info.LastWriteTimeUtc.Ticks,
+                adjustments.Brightness, adjustments.Contrast, adjustments.Grayscale, adjustments.Sepia,
+                adjustments.Invert, adjustments.Blur, adjustments.Rotation,
+                adjustments.FlipHorizontal, adjustments.FlipVertical);
+            string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(cacheKey)))[..16];
+
+            // PNG keeps PNG sources lossless; everything else (JPEG, WebP, BMP, …) is written as
+            // high-quality JPEG, which Windows uses for wallpapers anyway.
+            string ext = Path.GetExtension(sourcePath).Equals(".png", StringComparison.OrdinalIgnoreCase)
+                ? ".png" : ".jpg";
+            string tempPath = Path.Combine(tempFolder, $"wp_{hash}{ext}");
             System.Diagnostics.Debug.WriteLine($"[WallpaperService] Generated temp path: {tempPath}");
-            
+
             // If we already generated this exact combo, reuse it
             if (File.Exists(tempPath))
             {
@@ -346,42 +356,9 @@ public class WallpaperService
                 return tempPath;
             }
 
-            System.Diagnostics.Debug.WriteLine($"[WallpaperService] Processing image via ImageSharp...");
-            using (var image = SixLabors.ImageSharp.Image.Load(sourcePath))
-            {
-                image.Mutate(x =>
-                {
-                    if (adjustments.Brightness != 0)
-                        x.Brightness(1f + adjustments.Brightness);
-
-                    if (adjustments.Contrast != 0)
-                        x.Contrast(1f + adjustments.Contrast);
-
-                    if (adjustments.Grayscale)
-                        x.Grayscale();
-
-                    if (adjustments.Sepia)
-                        x.Sepia();
-
-                    if (adjustments.Invert)
-                        x.Invert();
-
-                    if (adjustments.Blur > 0)
-                        x.GaussianBlur(adjustments.Blur);
-
-                    if (adjustments.Rotation != 0)
-                        x.Rotate(adjustments.Rotation);
-
-                    if (adjustments.FlipHorizontal)
-                        x.Flip(SixLabors.ImageSharp.Processing.FlipMode.Horizontal);
-
-                    if (adjustments.FlipVertical)
-                        x.Flip(SixLabors.ImageSharp.Processing.FlipMode.Vertical);
-                });
-
-                image.Save(tempPath);
-                System.Diagnostics.Debug.WriteLine($"[WallpaperService] Successfully saved processed image to cache.");
-            }
+            System.Diagnostics.Debug.WriteLine($"[WallpaperService] Processing image...");
+            _imageProcessor.Process(sourcePath, adjustments, tempPath);
+            System.Diagnostics.Debug.WriteLine($"[WallpaperService] Successfully saved processed image to cache.");
 
             return tempPath;
         }

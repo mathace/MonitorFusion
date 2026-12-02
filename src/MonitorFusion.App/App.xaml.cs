@@ -99,7 +99,7 @@ public partial class App : Application
         // Initialize services
         SettingsService = new SettingsService();
         MonitorService = new MonitorDetectionService();
-        WallpaperService = new WallpaperService(MonitorService);
+        WallpaperService = new WallpaperService(MonitorService, new WicImageProcessor());
         WindowService = new WindowManagementService(MonitorService);
         MonitorProfileService = new MonitorProfileService(MonitorService, SettingsService);
         TaskbarService = new TaskbarService(MonitorService, SettingsService);
