@@ -150,7 +150,8 @@ public class ZoneService : IDisposable
             // Snap into the selected zone(s) if the trigger modifier is satisfied
             if (_selection.Count > 0 && _selectionMonitor != null && IsTriggerActive())
             {
-                var target = ZoneSpan.Bounds(_selection, _selectionMonitorZones);
+                var target = ZoneGap.Apply(ZoneSpan.Bounds(_selection, _selectionMonitorZones),
+                    _selectionMonitor.WorkArea, ZoneGap.ToPixels(_settings.ZoneGap, _selectionMonitor));
                 WindowPlacementHelper.MoveToVisibleRect(hwnd, target.Left, target.Top, target.Width, target.Height);
                 SetForegroundWindow(hwnd);
             }
@@ -198,7 +199,7 @@ public class ZoneService : IDisposable
                 overlay = new ZoneOverlayWindow();
                 _overlays[monitor.DeviceId] = overlay;
             }
-            overlay.ShowForMonitor(monitor, layout.Zones);
+            overlay.ShowForMonitor(monitor, layout.Zones, ZoneGap.ToPixels(_settings.ZoneGap, monitor));
         }
     }
 
@@ -311,30 +312,35 @@ public class ZoneService : IDisposable
 
         if (!WindowPlacementHelper.TryGetVisibleRect(hwnd, out var visible)) return;
 
-        var zones = GetAllZoneRects(_monitorService.GetAllMonitors());
+        var monitors = _monitorService.GetAllMonitors();
+        var zones = GetAllZoneRects(monitors, out var owners);
         int target = ZoneNavigator.FindTarget(visible, zones, direction);
         if (target < 0) return;
 
-        var z = zones[target];
+        var owner = owners[target];
+        var z = ZoneGap.Apply(zones[target], owner.WorkArea, ZoneGap.ToPixels(_settings.ZoneGap, owner));
         WindowPlacementHelper.MoveToVisibleRect(hwnd, z.Left, z.Top, z.Width, z.Height);
     }
 
     /// <summary>Every zone of every monitor in physical pixels (whole work area for monitors without zones).</summary>
-    internal List<ScreenRect> GetAllZoneRects(List<MonitorInfo> monitors)
+    internal List<ScreenRect> GetAllZoneRects(List<MonitorInfo> monitors, out List<MonitorInfo> owners)
     {
         var result = new List<ScreenRect>();
+        owners = new List<MonitorInfo>();
         foreach (var monitor in monitors)
         {
             var layout = GetLayoutForMonitor(monitor, monitors);
             if (layout == null || layout.Zones.Count == 0)
             {
                 result.Add(monitor.WorkArea);
+                owners.Add(monitor);
                 continue;
             }
             foreach (var zone in layout.Zones)
             {
                 var (l, t, w, h) = zone.ToPixels(monitor.WorkArea);
                 result.Add(new ScreenRect { Left = l, Top = t, Right = l + w, Bottom = t + h });
+                owners.Add(monitor);
             }
         }
         return result;

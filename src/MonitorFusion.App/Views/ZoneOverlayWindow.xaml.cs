@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Effects;
 using MonitorFusion.App.Services;
 using MonitorFusion.Core.Models;
+using MonitorFusion.Core.Services;
 
 namespace MonitorFusion.App.Views;
 
@@ -45,6 +46,7 @@ public partial class ZoneOverlayWindow : Window
     // ── Instance state ─────────────────────────────────────────────────────────
     private MonitorInfo? _monitor;
     private List<ZoneDefinition> _zones = new();
+    private int _gapPx;
     private readonly Dictionary<string, Border> _zoneBorders = new();
 
     public ZoneOverlayWindow()
@@ -66,10 +68,11 @@ public partial class ZoneOverlayWindow : Window
     /// <summary>
     /// Positions this window over <paramref name="monitor"/> and draws all zone rectangles.
     /// </summary>
-    public void ShowForMonitor(MonitorInfo monitor, List<ZoneDefinition> zones)
+    public void ShowForMonitor(MonitorInfo monitor, List<ZoneDefinition> zones, int gapPx = 0)
     {
         _monitor = monitor;
         _zones   = zones;
+        _gapPx   = gapPx;
         UpdateBrushes();
 
         // Bounds are physical pixels; WPF sizes are DIPs. Place via Win32, draw in DIPs.
@@ -128,13 +131,17 @@ public partial class ZoneOverlayWindow : Window
 
             // Zone rect in physical pixels within the work area, relative to this window
             // (which covers the whole monitor), converted to DIPs.
+            // Drawn where the window will actually go, gap included.
             var (pl, pt, pw, ph) = zone.ToPixels(_monitor.WorkArea);
-            double x = (pl - _monitor.Bounds.Left) / scale;
-            double y = (pt - _monitor.Bounds.Top)  / scale;
-            double w = pw / scale;
-            double h = ph / scale;
+            var r = ZoneGap.Apply(new ScreenRect { Left = pl, Top = pt, Right = pl + pw, Bottom = pt + ph },
+                                  _monitor.WorkArea, _gapPx);
+            double x = (r.Left - _monitor.Bounds.Left) / scale;
+            double y = (r.Top  - _monitor.Bounds.Top)  / scale;
+            double w = r.Width / scale;
+            double h = r.Height / scale;
 
-            const double pad = 4;
+            // Without a gap the zones touch; a small inset keeps their outlines apart.
+            double pad = _gapPx > 0 ? 0 : 4;
 
             var label = new TextBlock
             {
