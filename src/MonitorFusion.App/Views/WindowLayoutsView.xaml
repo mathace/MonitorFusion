@@ -10,6 +10,7 @@
     <Grid Margin="0,0,10,0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
@@ -20,8 +21,22 @@
         <TextBlock Text="Manage your saved window arrangements. Click Restore to instantly move windows back into their designated spots." 
                    Grid.Row="0" Margin="0,35,0,20" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
 
-        <!-- List of Layouts -->
+        <!-- Automatic restore after a monitor reconnects -->
         <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" CornerRadius="8" Padding="16" Margin="0,0,0,20">
+            <StackPanel>
+                <CheckBox x:Name="AutoRestoreCheck"
+                          Content="Automatically put windows back when a monitor reconnects"
+                          Foreground="{StaticResource TextBrush}" FontWeight="SemiBold"
+                          Checked="AutoRestore_Changed" Unchecked="AutoRestore_Changed"/>
+                <TextBlock Margin="24,6,0,0" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"
+                           Text="Window positions are remembered every few seconds. When a monitor sleeps or is unplugged and Windows moves its windows elsewhere, they are moved back as soon as the same monitor setup returns."/>
+                <TextBlock x:Name="AutoRestoreLogHint" Margin="24,6,0,0" TextWrapping="Wrap" FontSize="11"
+                           Foreground="{StaticResource TextSecondaryBrush}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- List of Layouts -->
+        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" CornerRadius="8" Padding="16" Margin="0,0,0,20">
             <ListView x:Name="LayoutsList" Background="Transparent" BorderThickness="0" 
                       Foreground="{StaticResource TextBrush}">
                 <ListView.ItemContainerStyle>

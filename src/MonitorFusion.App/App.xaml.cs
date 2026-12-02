@@ -30,6 +30,7 @@ public partial class App : Application
     public static TaskbarService TaskbarService { get; private set; } = null!;
     public static FadingService FadingService { get; private set; } = null!;
     public static ZoneService ZoneService { get; private set; } = null!;
+    public static DisplayRestoreService DisplayRestoreService { get; private set; } = null!;
 
     // Shared log directory used by crash handlers (created on first use)
     private static string LogDir =>
@@ -105,6 +106,7 @@ public partial class App : Application
         TaskbarService = new TaskbarService(MonitorService, SettingsService);
         FadingService = new FadingService(MonitorService, SettingsService);
         ZoneService = new ZoneService(MonitorService, SettingsService);
+        DisplayRestoreService = new DisplayRestoreService(MonitorService, SettingsService);
 
         // Load settings
         var settings = SettingsService.Load();
@@ -132,6 +134,9 @@ public partial class App : Application
             FadingService.Start();
         }
 
+        // Start() checks the Enabled setting itself.
+        DisplayRestoreService.Start();
+
         // Show splash screen
         var splash = new Views.SplashWindow();
         splash.Show();
@@ -155,6 +160,7 @@ public partial class App : Application
         TaskbarService?.Stop();
         FadingService?.Stop();
         ZoneService?.Stop();
+        DisplayRestoreService?.Stop();
         _activateEvent?.Dispose();
         if (_ownsMutex) _singleInstanceMutex?.ReleaseMutex();
         _singleInstanceMutex?.Dispose();
