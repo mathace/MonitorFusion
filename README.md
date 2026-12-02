@@ -1,108 +1,104 @@
 # MonitorFusion
 
-**Multi-Monitor Management Made Easy** — A free & open-source Windows utility for power users with multiple displays.
+Free and open-source multi-monitor tool for Windows 10 and 11: zones, window snapping, per-monitor wallpapers, display profiles and hotkeys. This fork is tuned for super-ultrawide and mixed-DPI setups (developed on a 57" Samsung Odyssey Neo G9 at 7680 × 2160 and 150% next to a 100% monitor).
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform: Windows](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D4?logo=windows)](https://github.com/EyasuLingerih/MonitorFusion)
-[![Release](https://img.shields.io/github/v/release/EyasuLingerih/MonitorFusion?logo=github)](https://github.com/EyasuLingerih/MonitorFusion/releases/latest)
+[![Platform: Windows](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D4?logo=windows)](https://github.com/mathace/MonitorFusion)
+[![Release](https://img.shields.io/github/v/release/mathace/MonitorFusion?logo=github)](https://github.com/mathace/MonitorFusion/releases/latest)
 
-> Zone layouts, per-monitor wallpapers, hotkey window movement, magnetic snapping, multi-monitor taskbar — all free and open source.
+**[Download installer](https://github.com/mathace/MonitorFusion/releases/latest) · [Report a bug](https://github.com/mathace/MonitorFusion/issues)**
 
-**[Website](https://EyasuLingerih.github.io/MonitorFusion) · [Download Installer](https://github.com/EyasuLingerih/MonitorFusion/releases/latest) · [Report Bug](https://github.com/EyasuLingerih/MonitorFusion/issues)**
+Based on [MonitorFusion by Eyasu Lingerih](https://github.com/EyasuLingerih/MonitorFusion).
 
 ---
 
 ## Install
 
-Download **MonitorFusion-Setup-x.x.x.exe** from the [latest release](https://github.com/EyasuLingerih/MonitorFusion/releases/latest) and run it.
+Download **MonitorFusion-Setup-x.y.z.exe** from the [latest release](https://github.com/mathace/MonitorFusion/releases/latest) and run it.
 
-- No prerequisites — .NET is bundled inside (~30 MB)
-- Works on Windows 10 and 11 (64-bit)
+- No prerequisites: .NET is bundled
+- Windows 10 (1809+) and 11, 64-bit
 - No admin rights required
-- Optional: Start with Windows, desktop shortcut, desktop right-click menu entry
+- Optional: start with Windows, desktop shortcut, desktop right-click entry
 
 ---
 
 ## Features
 
-| Feature | Description |
-|---------|-------------|
-| **Zone Layouts** | Divide any monitor into custom zones. Drag windows to snap into zones. Per-zone taskbar. |
-| **Per-Monitor Wallpapers** | Different wallpaper per display, named profiles, thumbnail preview, auto-rotation. |
-| **Hotkey Window Movement** | Move/center/maximize/span windows across monitors with global shortcuts. |
-| **Magnetic Snapping** | Windows snap to monitor edges and other windows as you drag. |
-| **Monitor Profiles** | Save and restore full display configurations. |
-| **Window Layout Profiles** | Save all window positions and restore them with one hotkey. |
-| **Multi-Monitor Taskbar** | Custom taskbar on secondary monitors. Per-zone taskbars. |
-| **Focus Mode** | Dim inactive monitors. Configurable opacity. |
+| Feature | What it does |
+|---------|--------------|
+| **Zones** | Split each monitor into zones (templates for 32:9 included). Drag a window over a zone to snap it in; hold **Ctrl** while dragging to cover several zones; adjustable space between windows. |
+| **Zone hotkeys** | **Ctrl+Alt+Win+arrows** move the active window to the neighbouring zone, across monitors. |
+| **Window restore after a monitor reconnects** | Remembers where windows are. When a monitor sleeps or is unplugged and Windows moves its windows away, they go back as soon as it returns. |
+| **Quick resolution switching** | Tray icon → Display: switch a monitor's mode (e.g. 7680 × 2160 ↔ 5120 × 1440) with a 15-second "keep these settings?" safety revert. |
+| **Display profiles** | Save and restore resolution, refresh rate, orientation and arrangement of every display. |
+| **Magnetic snapping** | Windows stick to monitor edges, the taskbar and neighbouring windows. |
+| **Window layouts** | Save all window positions and restore them from the tray or with a hotkey. |
+| **Per-monitor wallpapers** | A different picture per monitor, adjustments (brightness, blur, …) and rotation. |
+| **Taskbar and focus mode** | A taskbar on monitors without one; dim the monitors you are not using. |
+
+Everything follows the Windows light/dark theme and accent colour, and works correctly when monitors use different scaling.
+
+### Default hotkeys
+
+| Action | Shortcut |
+|--------|----------|
+| Move window to the zone on the left / right / above / below | Ctrl+Alt+Win + ← / → / ↑ / ↓ |
+| Move window to the next / previous monitor | Shift+Win+Alt + → / ← |
+| Maximize / minimize window | Ctrl+Win + ↑ / ↓ |
+| Center window on its monitor | Ctrl+Win+C |
+| Stretch window across all monitors | Ctrl+Win+S |
+| Save / restore window positions | Ctrl+Win+F5 / F6 |
+| Next wallpaper | Ctrl+Win+W |
+| Focus mode on/off | Ctrl+Win+Z |
+
+All shortcuts can be changed or turned off on the Hotkeys page.
 
 ---
 
-## Build from Source
+## Build from source
 
-### Prerequisites
-
-- **Windows 10/11** (64-bit)
-- **.NET 8 SDK** — [Download](https://dotnet.microsoft.com/download/dotnet/8.0)
-- **Visual Studio 2022** with ".NET desktop development" workload (optional, VS Code works too)
-
-### Run
+Requirements: Windows 10/11 (64-bit) and the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). The repository's `nuget.config` points at nuget.org, so no NuGet setup is needed.
 
 ```bash
-git clone https://github.com/EyasuLingerih/MonitorFusion.git
+git clone https://github.com/mathace/MonitorFusion.git
 cd MonitorFusion
 dotnet run --project src/MonitorFusion.App
 ```
 
-### Build installer
-
-Requires [InnoSetup 6](https://jrsoftware.org/isinfo.php) installed.
+Installer (needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 
 ```bat
 scripts\build-installer.bat
 ```
 
-Output: `installer\output\MonitorFusion-Setup-x.x.x.exe`
+Pushing a tag such as `v1.2.0` builds the installer on GitHub Actions and publishes a release.
 
 ---
 
 ## Architecture
 
 ```
-MonitorFusion.Core   — Platform services, Win32 interop, models (no UI dependency)
-MonitorFusion.App    — WPF application, views, tray icon, zone overlay
+MonitorFusion.Core   — Win32 interop, models and services (no UI dependency)
+MonitorFusion.App    — WPF application (WPF-UI Fluent controls), tray icon, overlays
 ```
-
-### Key Services
 
 | Service | Purpose |
 |---------|---------|
-| `MonitorDetectionService` | Enumerate monitors, detect plug/unplug via WM_DISPLAYCHANGE |
-| `WallpaperService` | Per-monitor wallpaper via IDesktopWallpaper COM |
-| `WindowManagementService` | Move/snap/span windows, save/restore positions |
-| `ZoneService` | Zone layout engine — drag-to-snap with real-time overlay |
-| `HotkeyService` | Global keyboard shortcuts via RegisterHotKey |
-| `TaskbarService` | Per-monitor custom taskbar windows |
-| `FadingService` | Focus mode — dim inactive monitors |
-| `SettingsService` | JSON settings in %APPDATA%\MonitorFusion |
+| `MonitorDetectionService` | Monitors, stable IDs (device path + EDID), DPI, available modes |
+| `WindowManagementService` | Moving, snapping, centering windows by their visible frame |
+| `WindowPlacementHelper` | Places windows by their visible frame (DWM), across DPI changes |
+| `ZoneService` / `ZoneNavigator` / `ZoneSpan` / `ZoneGap` | Zone snapping, keyboard navigation, multi-zone spans, spacing |
+| `DisplayRestoreService` / `WindowLayoutSnapshotter` | Window restore after a monitor reconnects |
+| `MonitorProfileService` / `DisplayModeChoices` | Display profiles and quick resolution switching |
+| `WallpaperService` / `WicImageProcessor` | Per-monitor wallpapers and image adjustments (Windows Imaging Component) |
+| `HotkeyService` | Global hotkeys (`RegisterHotKey`) |
+| `SettingsService` | JSON settings in `%APPDATA%\MonitorFusion` |
 
----
-
-## Development Roadmap
-
-- [x] Project structure & architecture
-- [x] Phase 1: Monitor detection + basic wallpaper
-- [x] Phase 2: Wallpaper profiles & rotation
-- [x] Phase 3: Window management & snapping
-- [x] Phase 4: Monitor profiles
-- [x] Phase 5: Multi-monitor taskbar & Focus mode
-- [x] Phase 6: Zone layout engine
-- [x] Phase 7: Installer & shell integration
-- [ ] Phase 8: Auto-update & release pipeline
-- [ ] Phase 9: Zone app launcher
+Logs are written to `%APPDATA%\MonitorFusion\logs`.
 
 ---
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT, see [LICENSE](LICENSE).
