@@ -85,10 +85,14 @@ public partial class ZoneOverlayWindow : Window
     /// Pass <c>null</c> to clear all highlights.
     /// </summary>
     public void HighlightZone(string? zoneId)
+        => HighlightZones(zoneId == null ? new HashSet<string>() : new HashSet<string> { zoneId });
+
+    /// <summary>Highlights every zone in <paramref name="zoneIds"/> (a multi-zone selection) and dims the rest.</summary>
+    public void HighlightZones(ISet<string> zoneIds)
     {
         foreach (var (id, border) in _zoneBorders)
         {
-            bool on = id == zoneId;
+            bool on = zoneIds.Contains(id);
             border.Background   = on ? _hoverFill   : _normalFill;
             border.BorderBrush  = on ? _hoverBorder : _normalBorder;
             border.BorderThickness = on ? new Thickness(3) : new Thickness(2);

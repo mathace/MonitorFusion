@@ -32,6 +32,16 @@
                 </ComboBox>
             </ui:CardControl>
 
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon LayoutColumnTwoSplitRight24}"
+                            Focusable="False">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Text="Cover several zones" Style="{StaticResource BodyTextBlockStyle}" />
+                        <TextBlock x:Name="SpanHintText" Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+            </ui:CardControl>
+
             <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon Eye24}">
                 <ui:CardControl.Header>
                     <TextBlock Text="Show zones while dragging" Style="{StaticResource BodyTextBlockStyle}" />
