@@ -44,7 +44,7 @@ public partial class MonitorProfileSettingsView : UserControl
         MonitorCardsPanel.Children.Clear();
         foreach (var monitor in monitors)
         {
-            nicknames.TryGetValue(monitor.DeviceId, out var customName);
+            MonitorKey.TryGet(nicknames, monitor, out var customName);
             MonitorCardsPanel.Children.Add(CreateMonitorCard(monitor, customName ?? ""));
         }
     }
@@ -155,7 +155,7 @@ public partial class MonitorProfileSettingsView : UserControl
             BorderBrush = new SolidColorBrush(Color.FromRgb(0x00, 0xA2, 0xED)),
             Padding = new Thickness(4, 2, 4, 2),
             FontSize = 12,
-            Tag = monitor.DeviceId
+            Tag = monitor
         };
         nicknameBox.LostFocus += Nickname_LostFocus;
         Grid.SetColumn(nicknameBox, 1);
@@ -411,14 +411,14 @@ public partial class MonitorProfileSettingsView : UserControl
 
     private void Nickname_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (sender is not TextBox box || box.Tag is not string deviceId) return;
+        if (sender is not TextBox box || box.Tag is not MonitorInfo monitor) return;
 
         var settings = App.SettingsService.Load();
         var name = box.Text.Trim();
         if (string.IsNullOrEmpty(name))
-            settings.MonitorNicknames.Remove(deviceId);
+            MonitorKey.Remove(settings.MonitorNicknames, monitor);
         else
-            settings.MonitorNicknames[deviceId] = name;
+            MonitorKey.Set(settings.MonitorNicknames, monitor, name);
 
         App.SettingsService.Save(settings);
 
@@ -433,7 +433,7 @@ public partial class MonitorProfileSettingsView : UserControl
         if (monitor == null) return;
 
         var settings = App.SettingsService.Load();
-        settings.MonitorNicknames.TryGetValue(monitor.DeviceId, out var customName);
+        MonitorKey.TryGet(settings.MonitorNicknames, monitor, out var customName);
         string displayName = !string.IsNullOrEmpty(customName) ? customName : monitor.FriendlyName;
 
         var content = new StackPanel
@@ -734,7 +734,7 @@ internal class MonitorArrangementCanvas : FrameworkElement
 
             dc.DrawRoundedRectangle(bg, pen, r, 2, 2);
 
-            _nicknames.TryGetValue(mon.DeviceId, out var nick);
+            MonitorKey.TryGet(_nicknames, mon, out var nick);
             string label = !string.IsNullOrEmpty(nick) ? nick : $"Display {mon.DisplayNumber}";
 
             var ft = new FormattedText(label,

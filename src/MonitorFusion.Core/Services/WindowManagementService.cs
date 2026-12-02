@@ -80,6 +80,12 @@ public class WindowManagementService
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsZoomed(IntPtr hWnd);
+
     [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
     private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
 
@@ -126,6 +132,7 @@ public class WindowManagementService
     }
 
     // Constants
+    private const uint SWP_NOSIZE = 0x0001;
     private const uint SWP_NOZORDER = 0x0004;
     private const uint SWP_NOACTIVATE = 0x0010;
     private const uint SWP_SHOWWINDOW = 0x0040;
@@ -159,6 +166,10 @@ public class WindowManagementService
     private bool   _isDragging;
     private IntPtr _draggingHwnd;
     private volatile bool _applyingSnap; // prevent SetWindowPos re-entrancy
+
+    // Monitors captured when a drag starts; sticky snapping runs on every pixel of
+    // movement and enumerating monitors (registry reads) each time is too slow.
+    private List<MonitorInfo> _dragMonitors = new();
 
     /// <summary>
     /// Starts snapping hooks. Always registers the MOVESIZESTART/END hook;
@@ -243,6 +254,7 @@ public class WindowManagementService
         {
             _isDragging   = true;
             _draggingHwnd = hwnd;
+            _dragMonitors = _monitorService.GetAllMonitors();
         }
         else if (eventType == EVENT_SYSTEM_MOVESIZEEND)
         {
@@ -250,6 +262,7 @@ public class WindowManagementService
             _draggingHwnd = IntPtr.Zero;
             // Always run a final correction pass when the mouse button is released.
             TrySnap(hwnd);
+            _dragMonitors = new();
         }
     }
 
@@ -290,57 +303,79 @@ public class WindowManagementService
             catch { /* process may have exited */ }
         }
 
-        if (!GetWindowRect(hwnd, out var rect)) return;
+        // Work with visible frames (DWM extended frame bounds), not raw window rects:
+        // the raw rect includes an invisible resize border, so snapping raw edges
+        // leaves visible gaps against monitor edges and neighbouring windows.
+        if (!GetWindowRect(hwnd, out var raw)) return;
+        if (!WindowPlacementHelper.TryGetVisibleRect(hwnd, out var rect)) return;
 
-        int width  = rect.Right  - rect.Left;
-        int height = rect.Bottom - rect.Top;
+        var monitorAreas = !_settings.SnapToMonitorEdges ? new List<ScreenRect>()
+            : (_dragMonitors.Count > 0 ? _dragMonitors : _monitorService.GetAllMonitors())
+                .Select(m => m.WorkArea).ToList();
+        var neighbours = new List<ScreenRect>();
+        if (_settings.SnapToOtherWindows)
+            foreach (var other in GetSnapCandidateWindows(hwnd))
+                if (WindowPlacementHelper.TryGetVisibleRect(other, out var o))
+                    neighbours.Add(o);
+
+        var (newLeft, newTop, snapped) = ComputeSnap(rect, monitorAreas, neighbours, _settings.SnapDistance);
+
+        if (!snapped || (newLeft == rect.Left && newTop == rect.Top)) return;
+
+        // Shift the raw window by the same amount the visible frame has to move.
+        int dx = newLeft - rect.Left;
+        int dy = newTop  - rect.Top;
+
+        _applyingSnap = true;
+        try   { SetWindowPos(hwnd, IntPtr.Zero, raw.Left + dx, raw.Top + dy, 0, 0,
+                    SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSIZE); }
+        finally { _applyingSnap = false; }
+    }
+
+    /// <summary>
+    /// Snap math on visible frames: returns where <paramref name="rect"/> should move so its
+    /// edges line up with nearby monitor work-area edges and neighbouring windows.
+    /// Window edges are checked after monitor edges and win when both are in range.
+    /// </summary>
+    internal static (int Left, int Top, bool Snapped) ComputeSnap(ScreenRect rect,
+        IEnumerable<ScreenRect> monitorAreas, IEnumerable<ScreenRect> neighbours, int d)
+    {
+        int width  = rect.Width;
+        int height = rect.Height;
         int newLeft = rect.Left;
         int newTop  = rect.Top;
         bool snapped = false;
-        int d = _settings.SnapDistance;
 
-        // ── Monitor edges ──────────────────────────────────────────────────────
-        if (_settings.SnapToMonitorEdges)
+        // ── Monitor edges (work area, so the taskbar edge counts as the bottom) ─
+        foreach (var m in monitorAreas)
         {
-            foreach (var m in _monitorService.GetAllMonitors())
-            {
-                if      (Math.Abs(rect.Left   - m.Bounds.Left)   < d) { newLeft = m.Bounds.Left;            snapped = true; }
-                else if (Math.Abs(rect.Right  - m.Bounds.Left)   < d) { newLeft = m.Bounds.Left   - width;  snapped = true; }
-                if      (Math.Abs(rect.Right  - m.Bounds.Right)  < d) { newLeft = m.Bounds.Right  - width;  snapped = true; }
-                else if (Math.Abs(rect.Left   - m.Bounds.Right)  < d) { newLeft = m.Bounds.Right;           snapped = true; }
-                if      (Math.Abs(rect.Top    - m.Bounds.Top)    < d) { newTop  = m.Bounds.Top;             snapped = true; }
-                else if (Math.Abs(rect.Bottom - m.Bounds.Top)    < d) { newTop  = m.Bounds.Top    - height; snapped = true; }
-                if      (Math.Abs(rect.Bottom - m.Bounds.Bottom) < d) { newTop  = m.Bounds.Bottom - height; snapped = true; }
-                else if (Math.Abs(rect.Top    - m.Bounds.Bottom) < d) { newTop  = m.Bounds.Bottom;          snapped = true; }
-            }
+            if      (Math.Abs(rect.Left   - m.Left)   < d) { newLeft = m.Left;            snapped = true; }
+            else if (Math.Abs(rect.Right  - m.Left)   < d) { newLeft = m.Left   - width;  snapped = true; }
+            if      (Math.Abs(rect.Right  - m.Right)  < d) { newLeft = m.Right  - width;  snapped = true; }
+            else if (Math.Abs(rect.Left   - m.Right)  < d) { newLeft = m.Right;           snapped = true; }
+            if      (Math.Abs(rect.Top    - m.Top)    < d) { newTop  = m.Top;             snapped = true; }
+            else if (Math.Abs(rect.Bottom - m.Top)    < d) { newTop  = m.Top    - height; snapped = true; }
+            if      (Math.Abs(rect.Bottom - m.Bottom) < d) { newTop  = m.Bottom - height; snapped = true; }
+            else if (Math.Abs(rect.Top    - m.Bottom) < d) { newTop  = m.Bottom;          snapped = true; }
         }
 
         // ── Other window edges ─────────────────────────────────────────────────
-        if (_settings.SnapToOtherWindows)
+        foreach (var o in neighbours)
         {
-            foreach (var other in GetSnapCandidateWindows(hwnd))
-            {
-                if (!GetWindowRect(other, out var o)) continue;
+            // Align opposing edges (window tiles flush against neighbour)
+            if      (Math.Abs(rect.Left   - o.Right)  < d) { newLeft = o.Right;          snapped = true; }
+            else if (Math.Abs(rect.Right  - o.Left)   < d) { newLeft = o.Left   - width; snapped = true; }
+            // Align same-side edges (window aligns to neighbour's left or right)
+            else if (Math.Abs(rect.Left   - o.Left)   < d) { newLeft = o.Left;           snapped = true; }
+            else if (Math.Abs(rect.Right  - o.Right)  < d) { newLeft = o.Right  - width; snapped = true; }
 
-                // Align opposing edges (window tiles flush against neighbour)
-                if      (Math.Abs(rect.Left   - o.Right)  < d) { newLeft = o.Right;          snapped = true; }
-                else if (Math.Abs(rect.Right  - o.Left)   < d) { newLeft = o.Left   - width; snapped = true; }
-                // Align same-side edges (window aligns to neighbour's left or right)
-                else if (Math.Abs(rect.Left   - o.Left)   < d) { newLeft = o.Left;           snapped = true; }
-                else if (Math.Abs(rect.Right  - o.Right)  < d) { newLeft = o.Right  - width; snapped = true; }
-
-                if      (Math.Abs(rect.Top    - o.Bottom) < d) { newTop  = o.Bottom;         snapped = true; }
-                else if (Math.Abs(rect.Bottom - o.Top)    < d) { newTop  = o.Top    - height; snapped = true; }
-                else if (Math.Abs(rect.Top    - o.Top)    < d) { newTop  = o.Top;            snapped = true; }
-                else if (Math.Abs(rect.Bottom - o.Bottom) < d) { newTop  = o.Bottom - height; snapped = true; }
-            }
+            if      (Math.Abs(rect.Top    - o.Bottom) < d) { newTop  = o.Bottom;         snapped = true; }
+            else if (Math.Abs(rect.Bottom - o.Top)    < d) { newTop  = o.Top    - height; snapped = true; }
+            else if (Math.Abs(rect.Top    - o.Top)    < d) { newTop  = o.Top;            snapped = true; }
+            else if (Math.Abs(rect.Bottom - o.Bottom) < d) { newTop  = o.Bottom - height; snapped = true; }
         }
 
-        if (!snapped) return;
-
-        _applyingSnap = true;
-        try   { SetWindowPos(hwnd, IntPtr.Zero, newLeft, newTop, width, height, SWP_NOZORDER | SWP_NOACTIVATE); }
-        finally { _applyingSnap = false; }
+        return (newLeft, newTop, snapped);
     }
 
     /// <summary>
@@ -352,7 +387,10 @@ public class WindowManagementService
         var result = new List<IntPtr>();
         EnumWindows((h, _) =>
         {
-            if (h == excludeHwnd || !IsWindowVisible(h)) return true;
+            if (h == excludeHwnd || !IsWindowVisible(h) || IsIconic(h)) return true;
+            // Windows on other virtual desktops / suspended Store apps report as visible
+            // but are not on screen — snapping to them looks like snapping to nothing.
+            if (WindowPlacementHelper.IsCloaked(h)) return true;
             int exStyle = GetWindowLong(h, GWL_EXSTYLE);
             if ((exStyle & 0x00000080) != 0) return true; // WS_EX_TOOLWINDOW
             var sb = new StringBuilder(256);
@@ -367,31 +405,14 @@ public class WindowManagementService
     /// <summary>
     /// Moves the currently focused window to the next monitor.
     /// </summary>
-    public void MoveActiveWindowToNextMonitor()
-    {
-        var hwnd = GetForegroundWindow();
-        if (hwnd == IntPtr.Zero) return;
-
-        var monitors = _monitorService.GetAllMonitors();
-        if (monitors.Count < 2) return;
-
-        GetWindowRect(hwnd, out var windowRect);
-        var currentMonitor = _monitorService.GetMonitorAt(
-            (windowRect.Left + windowRect.Right) / 2,
-            (windowRect.Top + windowRect.Bottom) / 2);
-
-        if (currentMonitor == null) return;
-
-        int nextIndex = (currentMonitor.Index + 1) % monitors.Count;
-        var nextMonitor = monitors[nextIndex];
-
-        MoveWindowToMonitor(hwnd, windowRect, currentMonitor, nextMonitor);
-    }
+    public void MoveActiveWindowToNextMonitor() => MoveActiveWindowByMonitorOffset(+1);
 
     /// <summary>
     /// Moves the currently focused window to the previous monitor.
     /// </summary>
-    public void MoveActiveWindowToPreviousMonitor()
+    public void MoveActiveWindowToPreviousMonitor() => MoveActiveWindowByMonitorOffset(-1);
+
+    private void MoveActiveWindowByMonitorOffset(int offset)
     {
         var hwnd = GetForegroundWindow();
         if (hwnd == IntPtr.Zero) return;
@@ -399,67 +420,77 @@ public class WindowManagementService
         var monitors = _monitorService.GetAllMonitors();
         if (monitors.Count < 2) return;
 
-        GetWindowRect(hwnd, out var windowRect);
-        var currentMonitor = _monitorService.GetMonitorAt(
-            (windowRect.Left + windowRect.Right) / 2,
-            (windowRect.Top + windowRect.Bottom) / 2);
-
+        var currentMonitor = GetMonitorOfWindow(hwnd, monitors);
         if (currentMonitor == null) return;
 
-        int prevIndex = (currentMonitor.Index - 1 + monitors.Count) % monitors.Count;
-        var prevMonitor = monitors[prevIndex];
+        int index = monitors.FindIndex(m => m.DeviceId == currentMonitor.DeviceId);
+        var target = monitors[((index + offset) % monitors.Count + monitors.Count) % monitors.Count];
 
-        MoveWindowToMonitor(hwnd, windowRect, currentMonitor, prevMonitor);
+        MoveWindowToMonitor(hwnd, currentMonitor, target);
+    }
+
+    /// <summary>The monitor holding the centre of the window's visible frame.</summary>
+    private static MonitorInfo? GetMonitorOfWindow(IntPtr hwnd, List<MonitorInfo> monitors)
+    {
+        if (!WindowPlacementHelper.TryGetVisibleRect(hwnd, out var r)) return null;
+        int cx = (r.Left + r.Right) / 2, cy = (r.Top + r.Bottom) / 2;
+        return monitors.FirstOrDefault(m => m.Bounds.Contains(cx, cy))
+            ?? monitors.FirstOrDefault(m => m.IsPrimary);
     }
 
     /// <summary>
-    /// Moves a window from one monitor to another, maintaining relative position.
+    /// Moves a window to another monitor, keeping its relative position inside the work
+    /// area. The size is kept in DIPs (scaled by the DPI ratio, as Windows does when a
+    /// window is dragged across) and shrunk if it does not fit the target work area —
+    /// a half of a 7680 px super-ultrawide does not fit on a 2560 px monitor.
+    /// A maximized window stays maximized on the target monitor.
     /// </summary>
-    private void MoveWindowToMonitor(IntPtr hwnd, RECT windowRect,
-        MonitorInfo fromMonitor, MonitorInfo toMonitor)
+    private void MoveWindowToMonitor(IntPtr hwnd, MonitorInfo fromMonitor, MonitorInfo toMonitor)
     {
-        int windowWidth = windowRect.Right - windowRect.Left;
-        int windowHeight = windowRect.Bottom - windowRect.Top;
+        bool wasMaximized = IsZoomed(hwnd);
+        if (wasMaximized) ShowWindow(hwnd, SW_RESTORE);
 
-        // Calculate relative position on source monitor
-        float relX = (float)(windowRect.Left - fromMonitor.Bounds.Left) / fromMonitor.Width;
-        float relY = (float)(windowRect.Top - fromMonitor.Bounds.Top) / fromMonitor.Height;
+        if (!WindowPlacementHelper.TryGetVisibleRect(hwnd, out var v)) return;
+        var from = fromMonitor.WorkArea;
+        var to   = toMonitor.WorkArea;
 
-        // Apply relative position to target monitor
-        int newX = toMonitor.Bounds.Left + (int)(relX * toMonitor.Width);
-        int newY = toMonitor.Bounds.Top + (int)(relY * toMonitor.Height);
+        double dpiRatio = fromMonitor.DpiScale > 0 && toMonitor.DpiScale > 0
+            ? toMonitor.DpiScale / fromMonitor.DpiScale : 1.0;
+        int width  = Math.Min((int)Math.Round(v.Width  * dpiRatio), to.Width);
+        int height = Math.Min((int)Math.Round(v.Height * dpiRatio), to.Height);
 
-        // Ensure window fits within target monitor
-        newX = Math.Max(toMonitor.Bounds.Left,
-            Math.Min(newX, toMonitor.Bounds.Right - windowWidth));
-        newY = Math.Max(toMonitor.Bounds.Top,
-            Math.Min(newY, toMonitor.Bounds.Bottom - windowHeight));
+        // Relative position of the window's free space on the source work area
+        double relX = from.Width  > v.Width  ? (double)(v.Left - from.Left) / (from.Width  - v.Width)  : 0;
+        double relY = from.Height > v.Height ? (double)(v.Top  - from.Top)  / (from.Height - v.Height) : 0;
+        relX = Math.Clamp(relX, 0, 1);
+        relY = Math.Clamp(relY, 0, 1);
 
-        SetWindowPos(hwnd, IntPtr.Zero, newX, newY, windowWidth, windowHeight,
-            SWP_NOZORDER | SWP_SHOWWINDOW);
+        int x = to.Left + (int)Math.Round(relX * (to.Width  - width));
+        int y = to.Top  + (int)Math.Round(relY * (to.Height - height));
+
+        WindowPlacementHelper.MoveToVisibleRect(hwnd, x, y, width, height);
+        if (wasMaximized) ShowWindow(hwnd, SW_MAXIMIZE);
         SetForegroundWindow(hwnd);
     }
 
     /// <summary>
-    /// Centers the active window on its current monitor.
+    /// Centers the active window on its current monitor's work area.
     /// </summary>
     public void CenterActiveWindow()
     {
         var hwnd = GetForegroundWindow();
-        if (hwnd == IntPtr.Zero) return;
+        if (hwnd == IntPtr.Zero || IsZoomed(hwnd)) return;
 
-        GetWindowRect(hwnd, out var rect);
-        int width = rect.Right - rect.Left;
-        int height = rect.Bottom - rect.Top;
+        var monitor = GetMonitorOfWindow(hwnd, _monitorService.GetAllMonitors());
+        if (monitor == null || !WindowPlacementHelper.TryGetVisibleRect(hwnd, out var v)) return;
 
-        var monitor = _monitorService.GetMonitorAt(
-            (rect.Left + rect.Right) / 2, (rect.Top + rect.Bottom) / 2);
-        if (monitor == null) return;
+        var wa = monitor.WorkArea;
+        int width  = Math.Min(v.Width,  wa.Width);
+        int height = Math.Min(v.Height, wa.Height);
+        int x = wa.Left + (wa.Width  - width)  / 2;
+        int y = wa.Top  + (wa.Height - height) / 2;
 
-        int x = monitor.WorkArea.Left + (monitor.WorkArea.Width - width) / 2;
-        int y = monitor.WorkArea.Top + (monitor.WorkArea.Height - height) / 2;
-
-        SetWindowPos(hwnd, IntPtr.Zero, x, y, width, height, SWP_NOZORDER);
+        WindowPlacementHelper.MoveToVisibleRect(hwnd, x, y, width, height);
     }
 
     /// <summary>
@@ -473,16 +504,14 @@ public class WindowManagementService
         var monitors = _monitorService.GetAllMonitors();
         if (monitors.Count == 0) return;
 
-        int left = monitors.Min(m => m.Bounds.Left);
-        int top = monitors.Min(m => m.Bounds.Top);
-        int right = monitors.Max(m => m.Bounds.Right);
-        int bottom = monitors.Max(m => m.Bounds.Bottom);
+        // Work areas, so the spanned window stays clear of the taskbar.
+        int left = monitors.Min(m => m.WorkArea.Left);
+        int top = monitors.Min(m => m.WorkArea.Top);
+        int right = monitors.Max(m => m.WorkArea.Right);
+        int bottom = monitors.Max(m => m.WorkArea.Bottom);
 
-        // Restore if maximized first
-        ShowWindow(hwnd, SW_RESTORE);
-
-        SetWindowPos(hwnd, IntPtr.Zero, left, top,
-            right - left, bottom - top, SWP_NOZORDER | SWP_SHOWWINDOW);
+        // MoveToVisibleRect restores a maximized window first.
+        WindowPlacementHelper.MoveToVisibleRect(hwnd, left, top, right - left, bottom - top);
     }
 
     /// <summary>

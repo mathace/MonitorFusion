@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using MonitorFusion.Core.Models;
 
 namespace MonitorFusion.Core.Services;
 
@@ -28,10 +29,15 @@ public static class WindowPlacementHelper
     private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute,
         out RECT pvAttribute, int cbAttribute);
 
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute,
+        out int pvAttribute, int cbAttribute);
+
     [StructLayout(LayoutKind.Sequential)]
     private struct RECT { public int Left, Top, Right, Bottom; }
 
     private const int  DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+    private const int  DWMWA_CLOAKED  = 14;
     private const int  SW_RESTORE     = 9;
     private const uint SWP_NOZORDER   = 0x0004;
     private const uint SWP_NOACTIVATE = 0x0010;
@@ -64,6 +70,29 @@ public static class WindowPlacementHelper
     }
 
     /// <summary>
+    /// The window's visible frame in physical pixels (falls back to the raw window rect).
+    /// </summary>
+    public static bool TryGetVisibleRect(IntPtr hwnd, out ScreenRect rect)
+    {
+        rect = new ScreenRect();
+        if (DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS,
+                out RECT fr, Marshal.SizeOf<RECT>()) != 0)
+        {
+            if (!GetWindowRect(hwnd, out fr)) return false;
+        }
+        rect = new ScreenRect { Left = fr.Left, Top = fr.Top, Right = fr.Right, Bottom = fr.Bottom };
+        return true;
+    }
+
+    /// <summary>
+    /// True for windows DWM keeps hidden although they report as visible: windows on other
+    /// virtual desktops and suspended UWP/Store app frames.
+    /// </summary>
+    public static bool IsCloaked(IntPtr hwnd)
+        => DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0
+           && cloaked != 0;
+
+    /// <summary>
     /// Returns the invisible border thickness on each side (window rect minus DWM frame).
     /// Zero on any side where it cannot be measured.
     /// </summary>
@@ -71,7 +100,7 @@ public static class WindowPlacementHelper
     {
         if (!GetWindowRect(hwnd, out var wr)) return (0, 0, 0, 0);
         if (DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS,
-                out var fr, Marshal.SizeOf<RECT>()) != 0)
+                out RECT fr, Marshal.SizeOf<RECT>()) != 0)
             return (0, 0, 0, 0);
 
         return (Math.Max(0, fr.Left - wr.Left),
