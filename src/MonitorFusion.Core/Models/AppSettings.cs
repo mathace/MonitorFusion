@@ -82,6 +82,50 @@ public class HotkeySettings
     public List<HotkeyBinding> Bindings { get; set; } = CreateDefaultBindings();
 
     /// <summary>
+    /// Which default-binding changes have been applied to these settings. Missing in files
+    /// written by older versions, so it reads as 0 there.
+    /// </summary>
+    public int DefaultsVersion { get; set; }
+
+    public const int CurrentDefaultsVersion = 1;
+
+    /// <summary>
+    /// Brings settings saved by an older version up to date: adds bindings for new actions and
+    /// moves bindings whose old default changed, but only while they still have that old
+    /// default (a shortcut the user picked is never touched). Each change runs once.
+    /// Returns true if anything changed.
+    /// </summary>
+    public bool UpgradeDefaults()
+    {
+        bool changed = AddMissingDefaults();
+
+        if (DefaultsVersion < 1)
+        {
+            // v1: Ctrl+Win+Left/Right belongs to Windows (virtual desktop switch), so the old
+            // default could never be registered and the monitor moves did nothing. They move
+            // to Shift+Win+Alt+Left/Right, which is free.
+            changed |= MoveDefault("MoveWindowNextMonitor", "Ctrl+Win", "Right", "Shift+Win+Alt", "Right");
+            changed |= MoveDefault("MoveWindowPrevMonitor", "Ctrl+Win", "Left", "Shift+Win+Alt", "Left");
+        }
+
+        if (DefaultsVersion < CurrentDefaultsVersion)
+        {
+            DefaultsVersion = CurrentDefaultsVersion;
+            changed = true;
+        }
+        return changed;
+    }
+
+    private bool MoveDefault(string action, string oldMods, string oldKey, string newMods, string newKey)
+    {
+        var b = Bindings.FirstOrDefault(x => x.Action == action);
+        if (b == null || b.Modifiers != oldMods || b.Key != oldKey) return false;
+        b.Modifiers = newMods;
+        b.Key = newKey;
+        return true;
+    }
+
+    /// <summary>
     /// Adds default bindings for actions that are missing (settings saved by an older version
     /// only contain the actions that existed back then). Returns true if anything was added.
     /// </summary>
@@ -100,8 +144,9 @@ public class HotkeySettings
     public static List<HotkeyBinding> CreateDefaultBindings() => new()
     {
         // Default hotkeys
-        new() { Action = "MoveWindowNextMonitor", Key = "Right", Modifiers = "Ctrl+Win" },
-        new() { Action = "MoveWindowPrevMonitor", Key = "Left", Modifiers = "Ctrl+Win" },
+        // Not Ctrl+Win+Left/Right: Windows owns those (virtual desktop switch) and refuses to register them.
+        new() { Action = "MoveWindowNextMonitor", Key = "Right", Modifiers = "Shift+Win+Alt" },
+        new() { Action = "MoveWindowPrevMonitor", Key = "Left", Modifiers = "Shift+Win+Alt" },
         new() { Action = "MaximizeWindow", Key = "Up", Modifiers = "Ctrl+Win" },
         new() { Action = "MinimizeWindow", Key = "Down", Modifiers = "Ctrl+Win" },
         new() { Action = "SpanWindow", Key = "S", Modifiers = "Ctrl+Win" },
