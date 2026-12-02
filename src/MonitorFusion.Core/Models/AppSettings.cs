@@ -79,7 +79,25 @@ public class SnappingSettings
 
 public class HotkeySettings
 {
-    public List<HotkeyBinding> Bindings { get; set; } = new()
+    public List<HotkeyBinding> Bindings { get; set; } = CreateDefaultBindings();
+
+    /// <summary>
+    /// Adds default bindings for actions that are missing (settings saved by an older version
+    /// only contain the actions that existed back then). Returns true if anything was added.
+    /// </summary>
+    public bool AddMissingDefaults()
+    {
+        bool added = false;
+        foreach (var def in CreateDefaultBindings())
+        {
+            if (Bindings.Any(b => b.Action == def.Action)) continue;
+            Bindings.Add(def);
+            added = true;
+        }
+        return added;
+    }
+
+    public static List<HotkeyBinding> CreateDefaultBindings() => new()
     {
         // Default hotkeys
         new() { Action = "MoveWindowNextMonitor", Key = "Right", Modifiers = "Ctrl+Win" },
@@ -92,6 +110,11 @@ public class HotkeySettings
         new() { Action = "RestoreWindowPositions", Key = "F6", Modifiers = "Ctrl+Win" },
         new() { Action = "NextWallpaper", Key = "W", Modifiers = "Ctrl+Win" },
         new() { Action = "ToggleFocusMode", Key = "Z", Modifiers = "Ctrl+Win" },
+        // Zones (Win+Alt+arrows are reserved by Windows, so Ctrl is added)
+        new() { Action = "MoveToZoneLeft",  Key = "Left",  Modifiers = "Ctrl+Alt+Win" },
+        new() { Action = "MoveToZoneRight", Key = "Right", Modifiers = "Ctrl+Alt+Win" },
+        new() { Action = "MoveToZoneUp",    Key = "Up",    Modifiers = "Ctrl+Alt+Win" },
+        new() { Action = "MoveToZoneDown",  Key = "Down",  Modifiers = "Ctrl+Alt+Win" },
     };
 }
 
