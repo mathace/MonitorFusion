@@ -5,9 +5,9 @@
 ; ============================================================
 
 #define AppName      "MonitorFusion"
-#define AppVersion   "1.0.0"
-#define AppPublisher "EyasuLingerih"
-#define AppURL       "https://github.com/EyasuLingerih/MonitorFusion"
+#define AppVersion   "1.1.0"
+#define AppPublisher "MonitorFusion contributors"
+#define AppURL       "https://github.com/mathace/MonitorFusion"
 #define AppExeName   "MonitorFusion.exe"
 #define PublishDir   "..\publish"
 
