@@ -70,6 +70,7 @@ public partial class ZoneLayoutEditorView : UserControl
             }
         }
         if (TriggerCombo.SelectedIndex < 0) TriggerCombo.SelectedIndex = 0;
+        UpdateSpanHint();
 
         _loading = false;
     }
@@ -459,6 +460,14 @@ public partial class ZoneLayoutEditorView : UserControl
         if (_loading) return;
         SaveGlobalSettings();
         App.ZoneService.ReloadSettings();
+        UpdateSpanHint();
+    }
+
+    private void UpdateSpanHint()
+    {
+        string trigger = (TriggerCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "None";
+        SpanHintText.Text = $"While dragging, hold {ZoneSettings.SpanKeyFor(trigger)} and move across zones; " +
+                            "the window fills all of them when you let go.";
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)

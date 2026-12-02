@@ -125,6 +125,12 @@ public class ZoneSettings
     /// </summary>
     public string TriggerModifier { get; set; } = "None";
 
+    /// <summary>
+    /// Key that stretches a dragged window over several zones: Ctrl, or Shift when Ctrl is
+    /// already the activation key.
+    /// </summary>
+    public static string SpanKeyFor(string triggerModifier) => triggerModifier == "Ctrl" ? "Shift" : "Ctrl";
+
     /// <summary>All zone layouts, one per monitor.</summary>
     public List<ZoneLayout> Layouts { get; set; } = new();
 }

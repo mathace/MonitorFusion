@@ -66,8 +66,13 @@ public class ZoneService : IDisposable
     private IntPtr _hookMoveSize = IntPtr.Zero;
     private WinEventDelegate? _procMoveSize;
     private IntPtr _draggingHwnd;
-    private ZoneDefinition? _hoveredZone;
-    private MonitorInfo? _hoveredMonitor;
+    // Drag selection: the zones (on one monitor) the window will fill when released.
+    private MonitorInfo? _selectionMonitor;
+    private List<ScreenRect> _selectionMonitorZones = new();
+    private List<ZoneDefinition> _selectionMonitorDefs = new();
+    private int _anchorIndex = -1;          // where a multi-zone selection started
+    private List<int> _selection = new();   // indexes into _selectionMonitorZones
+    private string _selectionKey = "";      // change detection for the overlay
 
     // Monitor list captured when a drag starts. Enumerating monitors touches the registry,
     // so it must not run on every 16 ms tick of the cursor timer.
@@ -136,28 +141,40 @@ public class ZoneService : IDisposable
         {
             _draggingHwnd = hwnd;
 
-            if (_settings.ShowOverlayOnDrag && HasAnyLayout())
-            {
-                Application.Current?.Dispatcher.BeginInvoke(ShowOverlays);
-            }
+            // Track the cursor on every drag (snapping needs it even when the overlay is off).
+            if (HasAnyLayout())
+                Application.Current?.Dispatcher.BeginInvoke(StartTracking);
         }
         else if (eventType == EVENT_SYSTEM_MOVESIZEEND)
         {
-            // Snap to hovered zone if trigger modifier is satisfied
-            if (_hoveredZone != null && _hoveredMonitor != null && IsTriggerActive())
-                SnapToZone(hwnd, _hoveredZone, _hoveredMonitor);
+            // Snap into the selected zone(s) if the trigger modifier is satisfied
+            if (_selection.Count > 0 && _selectionMonitor != null && IsTriggerActive())
+            {
+                var target = ZoneSpan.Bounds(_selection, _selectionMonitorZones);
+                WindowPlacementHelper.MoveToVisibleRect(hwnd, target.Left, target.Top, target.Width, target.Height);
+                SetForegroundWindow(hwnd);
+            }
 
-            _draggingHwnd  = IntPtr.Zero;
-            _hoveredZone   = null;
-            _hoveredMonitor = null;
+            _draggingHwnd = IntPtr.Zero;
+            ClearSelection();
 
             Application.Current?.Dispatcher.BeginInvoke(HideAllOverlays);
         }
     }
 
+    private void ClearSelection()
+    {
+        _selectionMonitor = null;
+        _selectionMonitorZones = new();
+        _selectionMonitorDefs = new();
+        _anchorIndex = -1;
+        _selection = new();
+        _selectionKey = "";
+    }
+
     // ── Overlay management ─────────────────────────────────────────────────────
 
-    private void ShowOverlays()
+    private void StartTracking()
     {
         _cursorTimer?.Stop();
         _cursorTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
@@ -165,6 +182,12 @@ public class ZoneService : IDisposable
         _cursorTimer.Start();
 
         _dragMonitors = _monitorService.GetAllMonitors();
+        ClearSelection();
+        if (_settings.ShowOverlayOnDrag) ShowOverlays();
+    }
+
+    private void ShowOverlays()
+    {
         foreach (var monitor in _dragMonitors)
         {
             var layout = GetLayoutForMonitor(monitor, _dragMonitors);
@@ -189,45 +212,70 @@ public class ZoneService : IDisposable
     {
         if (!GetCursorPos(out var pt)) return;
 
-        ZoneDefinition? newZone    = null;
-        MonitorInfo?    newMonitor = null;
-
+        // Which monitor and zone is the cursor over?
+        MonitorInfo? hoverMonitor = null;
+        List<ZoneDefinition>? hoverDefs = null;
+        int hoverIndex = -1;
         foreach (var monitor in _dragMonitors)
         {
             var layout = GetLayoutForMonitor(monitor, _dragMonitors);
             if (layout == null) continue;
-
-            foreach (var zone in layout.Zones)
+            for (int i = 0; i < layout.Zones.Count; i++)
             {
-                if (zone.HitTest(pt.X, pt.Y, monitor.WorkArea))
-                {
-                    newZone    = zone;
-                    newMonitor = monitor;
-                    break;
-                }
+                if (!layout.Zones[i].HitTest(pt.X, pt.Y, monitor.WorkArea)) continue;
+                hoverMonitor = monitor; hoverDefs = layout.Zones; hoverIndex = i;
+                break;
             }
-            if (newZone != null) break;
+            if (hoverMonitor != null) break;
         }
 
-        // Only update if the hovered zone changed
-        if (newZone?.Id != _hoveredZone?.Id)
+        if (hoverMonitor == null || hoverDefs == null)
         {
-            _hoveredZone    = newZone;
-            _hoveredMonitor = newMonitor;
-
-            foreach (var ov in _overlays.Values)
-                ov.HighlightZone(_hoveredZone?.Id);
+            // Outside every zone: nothing to snap into (but keep the anchor while spanning).
+            if (!IsSpanKeyDown()) { _anchorIndex = -1; _selectionMonitor = null; }
+            SetSelection(null, new());
+            return;
         }
+
+        // A new monitor starts a fresh selection
+        if (_selectionMonitor?.DeviceId != hoverMonitor.DeviceId)
+        {
+            _selectionMonitor = hoverMonitor;
+            _selectionMonitorDefs = hoverDefs;
+            _selectionMonitorZones = hoverDefs.Select(z =>
+            {
+                var (l, t, w, h) = z.ToPixels(hoverMonitor.WorkArea);
+                return new ScreenRect { Left = l, Top = t, Right = l + w, Bottom = t + h };
+            }).ToList();
+            _anchorIndex = hoverIndex;
+        }
+
+        // Without the span key the anchor follows the cursor; holding it freezes the anchor
+        // and the selection grows to every zone between the anchor and the cursor.
+        if (!IsSpanKeyDown() || _anchorIndex < 0) _anchorIndex = hoverIndex;
+        SetSelection(hoverMonitor, ZoneSpan.Select(_anchorIndex, hoverIndex, _selectionMonitorZones));
     }
+
+    private void SetSelection(MonitorInfo? monitor, List<int> selection)
+    {
+        _selection = selection;
+        string key = monitor == null ? "" : monitor.DeviceId + ":" + string.Join(",", selection);
+        if (key == _selectionKey) return;
+        _selectionKey = key;
+
+        var ids = new HashSet<string>(selection.Select(i => _selectionMonitorDefs[i].Id));
+        foreach (var ov in _overlays.Values)
+            ov.HighlightZones(ids);
+    }
+
+    /// <summary>
+    /// Key that stretches a drag over several zones: Ctrl, or Shift when Ctrl is already the
+    /// activation key.
+    /// </summary>
+    private bool IsSpanKeyDown()
+        => (GetAsyncKeyState(ZoneSettings.SpanKeyFor(_settings.TriggerModifier) == "Shift" ? VK_SHIFT : VK_CONTROL) & 0x8000) != 0;
 
     // ── Snap logic ─────────────────────────────────────────────────────────────
-
-    private void SnapToZone(IntPtr hwnd, ZoneDefinition zone, MonitorInfo monitor)
-    {
-        var (left, top, width, height) = zone.ToPixels(monitor.WorkArea);
-        WindowPlacementHelper.MoveToVisibleRect(hwnd, left, top, width, height);
-        SetForegroundWindow(hwnd);
-    }
 
     private bool IsTriggerActive()
     {
