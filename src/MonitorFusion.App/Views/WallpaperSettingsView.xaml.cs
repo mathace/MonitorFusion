@@ -76,6 +76,7 @@ public partial class WallpaperSettingsView : UserControl
         InvertCheck.IsChecked = config.Adjustments.Invert;
 
         SetPreviewImage(config.Source);
+        RemovePictureButton.IsEnabled = !string.IsNullOrEmpty(config.Source);
 
         _isInitializing = false;
     }
@@ -119,6 +120,7 @@ public partial class WallpaperSettingsView : UserControl
 
             config.Source = dialog.FileName;
             SetPreviewImage(config.Source);
+            RemovePictureButton.IsEnabled = true;
         }
     }
 
@@ -188,6 +190,90 @@ public partial class WallpaperSettingsView : UserControl
         StatusBar.Title = "Copied to all monitors";
         StatusBar.Message = "Click Apply to set the wallpaper.";
         StatusBar.IsOpen = true;
+    }
+
+    /// <summary>Saves the wallpaper profile without applying it.</summary>
+    private void PersistProfile()
+    {
+        var settings = App.SettingsService.Load();
+        int index = settings.WallpaperProfiles.FindIndex(p => p.Name == _currentProfile.Name);
+        if (index >= 0) settings.WallpaperProfiles[index] = _currentProfile;
+        else settings.WallpaperProfiles.Add(_currentProfile);
+        settings.ActiveWallpaperProfile = _currentProfile.Name;
+        App.SettingsService.Save(settings);
+    }
+
+    private void ShowStatus(string title, string message,
+        Wpf.Ui.Controls.InfoBarSeverity severity = Wpf.Ui.Controls.InfoBarSeverity.Success)
+    {
+        StatusBar.Title = title;
+        StatusBar.Message = message;
+        StatusBar.Severity = severity;
+        StatusBar.IsOpen = true;
+    }
+
+    /// <summary>
+    /// Takes the picture off the selected monitor: forgets it (so it is not set again at
+    /// startup) and removes it from the desktop right away.
+    /// </summary>
+    private void RemovePicture_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedMonitor == null) return;
+        if (MonitorKey.TryGetAndMigrate(_currentProfile.Monitors, _selectedMonitor, out var config))
+            config.Source = string.Empty;
+        PersistProfile();
+
+        SetPreviewImage(null);
+        RemovePictureButton.IsEnabled = false;
+
+        if (App.WallpaperService.ClearWallpaper(_selectedMonitor))
+            ShowStatus("Picture removed",
+                $"{_selectedMonitor.FriendlyName} now shows the plain background colour. A new picture can be chosen any time in Windows Settings › Personalisation › Background.");
+        else
+            ShowStatus("Picture forgotten",
+                "MonitorFusion will not set it again, but Windows did not take it off the desktop. Choose another background in Windows Settings.",
+                Wpf.Ui.Controls.InfoBarSeverity.Warning);
+    }
+
+    /// <summary>Removes every MonitorFusion wallpaper and turns rotation off.</summary>
+    private async void RemoveAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (!await Services.Dialogs.ConfirmAsync("Remove all wallpapers",
+                "The pictures MonitorFusion set are taken off the desktop and rotation is turned off. Wallpapers you chose in Windows Settings stay. MonitorFusion will no longer change the wallpaper.",
+                "Remove all"))
+            return;
+
+        // Only monitors whose picture MonitorFusion set are cleared; a wallpaper chosen in
+        // Windows Settings on another monitor stays as it is.
+        var monitors = App.MonitorService.GetAllMonitors();
+        bool rotationWasOn = _currentProfile.Rotation?.Enabled == true;
+        var ours = monitors.Where(m => rotationWasOn ||
+            (MonitorKey.TryGet(_currentProfile.Monitors, m, out var c) && !string.IsNullOrEmpty(c.Source))).ToList();
+
+        foreach (var config in _currentProfile.Monitors.Values)
+            config.Source = string.Empty;
+        if (_currentProfile.Rotation != null)
+            _currentProfile.Rotation.Enabled = false;
+        App.WallpaperService.StopRotation();
+        PersistProfile();
+
+        bool allCleared = true;
+        foreach (var monitor in ours)
+            allCleared &= App.WallpaperService.ClearWallpaper(monitor);
+
+        _isInitializing = true;
+        RotationEnabledCheck.IsChecked = false;
+        _isInitializing = false;
+        SetPreviewImage(null);
+        RemovePictureButton.IsEnabled = false;
+
+        if (allCleared)
+            ShowStatus("All wallpapers removed", ours.Count == 0
+                ? "MonitorFusion had no pictures set. It will leave the wallpaper alone."
+                : $"Removed from {string.Join(", ", ours.Select(m => m.FriendlyName))}. MonitorFusion will leave the wallpaper alone; wallpapers set in Windows were not touched.");
+        else
+            ShowStatus("Wallpapers forgotten", "MonitorFusion will not set them again, but Windows did not take every picture off. Choose a background in Windows Settings.",
+                Wpf.Ui.Controls.InfoBarSeverity.Warning);
     }
 
     private void Preview_Click(object sender, RoutedEventArgs e)

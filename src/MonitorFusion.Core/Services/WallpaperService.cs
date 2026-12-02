@@ -82,11 +82,17 @@ public class WallpaperService
         void SetPosition(DESKTOP_WALLPAPER_POSITION position);
         DESKTOP_WALLPAPER_POSITION GetPosition();
 
+        // Declared in COM vtable order; the slideshow methods are unused but must be present
+        // so that the methods after them map to the right slots.
+        void SetSlideshow(IntPtr items);
+        IntPtr GetSlideshow();
+        void SetSlideshowOptions(int options, uint slideshowTick);
+        void GetSlideshowOptions(out int options, out uint slideshowTick);
         void AdvanceSlideshow(
             [MarshalAs(UnmanagedType.LPWStr)] string monitorID,
             DESKTOP_SLIDESHOW_DIRECTION direction);
-
-        // ... additional methods available but not needed initially
+        int GetStatus();
+        void Enable([MarshalAs(UnmanagedType.Bool)] bool enable);
     }
 
     [ComImport]
@@ -137,23 +143,7 @@ public class WallpaperService
             System.Diagnostics.Debug.WriteLine($"[WallpaperService] SetWallpaper called for Monitor {monitorIndex} with Image: {imagePath}");
             var wallpaper = (IDesktopWallpaper)new DesktopWallpaperClass();
 
-            string? targetMonitorId = null;
-            uint count = wallpaper.GetMonitorDevicePathCount();
-            
-            for (uint i = 0; i < count; i++)
-            {
-                string id = wallpaper.GetMonitorDevicePathAt(i);
-                wallpaper.GetMonitorRECT(id, out var rect);
-                
-                if (rect.Left == targetMonitor.Bounds.Left && 
-                    rect.Top == targetMonitor.Bounds.Top && 
-                    rect.Right == targetMonitor.Bounds.Right && 
-                    rect.Bottom == targetMonitor.Bounds.Bottom)
-                {
-                    targetMonitorId = id;
-                    break;
-                }
-            }
+            string? targetMonitorId = FindWallpaperMonitorId(wallpaper, targetMonitor);
 
             if (targetMonitorId == null)
             {
@@ -190,6 +180,55 @@ public class WallpaperService
         {
             System.Diagnostics.Debug.WriteLine($"[WallpaperService] Generic Exception on monitor {monitorIndex}: {ex.Message}\n{ex.StackTrace}");
         }
+    }
+
+    /// <summary>The IDesktopWallpaper monitor id of <paramref name="monitor"/> (matched by its rectangle).</summary>
+    private static string? FindWallpaperMonitorId(IDesktopWallpaper wallpaper, MonitorInfo monitor)
+    {
+        uint count = wallpaper.GetMonitorDevicePathCount();
+        for (uint i = 0; i < count; i++)
+        {
+            string id = wallpaper.GetMonitorDevicePathAt(i);
+            wallpaper.GetMonitorRECT(id, out var rect);
+            if (rect.Left == monitor.Bounds.Left && rect.Top == monitor.Bounds.Top &&
+                rect.Right == monitor.Bounds.Right && rect.Bottom == monitor.Bounds.Bottom)
+                return id;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Removes the picture from <paramref name="monitor"/>'s desktop, leaving the plain
+    /// background colour (a new picture can be chosen in Windows Settings at any time).
+    /// Returns false if Windows refused.
+    /// </summary>
+    public bool ClearWallpaper(MonitorInfo monitor)
+    {
+        try
+        {
+            var wallpaper = (IDesktopWallpaper)new DesktopWallpaperClass();
+            string? id = FindWallpaperMonitorId(wallpaper, monitor);
+            if (id == null) return false;
+            wallpaper.SetWallpaper(id, string.Empty);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[WallpaperService] ClearWallpaper failed: {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>The picture currently on <paramref name="monitor"/>'s desktop ("" when none).</summary>
+    public string GetWallpaperPath(MonitorInfo monitor)
+    {
+        try
+        {
+            var wallpaper = (IDesktopWallpaper)new DesktopWallpaperClass();
+            string? id = FindWallpaperMonitorId(wallpaper, monitor);
+            return id == null ? string.Empty : wallpaper.GetWallpaper(id) ?? string.Empty;
+        }
+        catch { return string.Empty; }
     }
 
     /// <summary>

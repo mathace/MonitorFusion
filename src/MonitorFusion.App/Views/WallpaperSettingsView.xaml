@@ -65,10 +65,14 @@
                     <Grid Margin="0,12,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <ui:Button Content="Browse…" Icon="{ui:SymbolIcon FolderOpen24}" Click="Browse_Click" />
-                        <ComboBox x:Name="SizingCombo" Grid.Column="1" Margin="8,0,0,0" SelectionChanged="Setting_Changed"
+                        <ui:Button x:Name="RemovePictureButton" Grid.Column="1" Content="Remove" Icon="{ui:SymbolIcon Delete24}"
+                                   Margin="8,0,0,0" Click="RemovePicture_Click"
+                                   ToolTip="Take the picture off this monitor's desktop" />
+                        <ComboBox x:Name="SizingCombo" Grid.Column="2" Margin="8,0,0,0" SelectionChanged="Setting_Changed"
                                   ToolTip="How the picture fits the screen" />
                     </Grid>
                     <ui:Button Content="Use for all monitors" Icon="{ui:SymbolIcon Copy24}" Margin="0,8,0,0"
@@ -170,6 +174,18 @@
                 </StackPanel>
             </Border>
         </StackPanel>
+
+        <TextBlock Style="{StaticResource SectionHeaderText}" Text="Stop using wallpapers" />
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon ImageOff24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Remove all MonitorFusion wallpapers" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Style="{StaticResource SecondaryText}"
+                               Text="Takes the pictures MonitorFusion set off the desktop and turns rotation off. Wallpapers chosen in Windows Settings stay." />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:Button Content="Remove all…" MinWidth="110" Click="RemoveAll_Click" />
+        </ui:CardControl>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
             <ui:Button Content="Preview" MinWidth="110" Margin="0,0,8,0" Click="Preview_Click"
