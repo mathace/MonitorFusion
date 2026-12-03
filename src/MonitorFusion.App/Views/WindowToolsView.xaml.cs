@@ -24,6 +24,9 @@ public partial class WindowToolsView : UserControl
         HighlightSwitch.IsChecked = all.WindowTools.HighlightActiveWindow;
         ReadoutSwitch.IsChecked = all.WindowTools.ShowMoveSizeReadout;
         DialogsSwitch.IsChecked = all.WindowTools.DialogsFollowParent;
+        foreach (ComboBoxItem item in AltTabCombo.Items)
+            if ((string)item.Tag == all.WindowTools.AltTab.ToString()) AltTabCombo.SelectedItem = item;
+        AltTabPartsSwitch.IsChecked = all.WindowTools.AltTabPartsAsMonitors;
 
         foreach (var (action, title, description, icon) in Tools)
         {
@@ -57,7 +60,11 @@ public partial class WindowToolsView : UserControl
         all.WindowTools.HighlightActiveWindow = HighlightSwitch.IsChecked == true;
         all.WindowTools.ShowMoveSizeReadout = ReadoutSwitch.IsChecked == true;
         all.WindowTools.DialogsFollowParent = DialogsSwitch.IsChecked == true;
+        if (AltTabCombo.SelectedItem is ComboBoxItem { Tag: string tag } && Enum.TryParse<MonitorFusion.Core.Services.AltTabMode>(tag, out var mode))
+            all.WindowTools.AltTab = mode;
+        all.WindowTools.AltTabPartsAsMonitors = AltTabPartsSwitch.IsChecked == true;
         App.SettingsService.Save(all);
         App.WindowWatcher.Configure(all.WindowTools);
+        App.AltTabService.Configure(all.WindowTools);
     }
 }

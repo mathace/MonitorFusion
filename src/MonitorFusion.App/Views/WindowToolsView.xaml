@@ -41,6 +41,32 @@
                              Checked="Setting_Changed" Unchecked="Setting_Changed" />
         </ui:CardControl>
 
+        <TextBlock Style="{StaticResource SectionHeaderText}" Text="Alt+Tab" />
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon TabDesktop24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Alt+Tab shows" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Text="MonitorFusion's switcher can list only the windows of one monitor. Windows' own switcher stays on Ctrl+Alt+Tab and Win+Tab." Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ComboBox x:Name="AltTabCombo" MinWidth="280" SelectionChanged="Setting_Changed">
+                <ComboBoxItem Content="Windows' own switcher" Tag="Off" />
+                <ComboBoxItem Content="Windows on the monitor with the mouse" Tag="MouseMonitor" />
+                <ComboBoxItem Content="Windows on the active window's monitor" Tag="ActiveMonitor" />
+                <ComboBoxItem Content="All windows, on the monitor with the mouse" Tag="AllWindows" />
+            </ComboBox>
+        </ui:CardControl>
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon SplitVertical24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Parts of a split monitor count as monitors" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Text="Alt+Tab lists only the windows in the part with the mouse (or the active window)" Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch x:Name="AltTabPartsSwitch" OnContent="On" OffContent="Off"
+                             Checked="Setting_Changed" Unchecked="Setting_Changed" />
+        </ui:CardControl>
+
         <TextBlock Style="{StaticResource SectionHeaderText}" Text="Shortcuts for the active window" />
         <StackPanel x:Name="ShortcutPanel" />
         <TextBlock Style="{StaticResource SecondaryText}" Margin="2,12,0,0"
