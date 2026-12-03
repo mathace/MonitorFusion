@@ -21,12 +21,12 @@
             <ui:CardControl.Header>
                 <StackPanel>
                     <TextBlock Text="What to dim" Style="{StaticResource BodyTextBlockStyle}" />
-                    <TextBlock Text="Whole monitors, or everything around the active window" Style="{StaticResource SecondaryText}" />
+                    <TextBlock Text="Monitors without the active window, or always the monitors chosen below" Style="{StaticResource SecondaryText}" />
                 </StackPanel>
             </ui:CardControl.Header>
             <ComboBox x:Name="ModeCombo" MinWidth="260" SelectionChanged="Setting_Changed">
-                <ComboBoxItem Content="Inactive monitors" Tag="InactiveMonitors" />
-                <ComboBoxItem Content="Everything except the active window" Tag="AllExceptActiveWindow" />
+                <ComboBoxItem Content="Monitors without the active window" Tag="InactiveMonitors" />
+                <ComboBoxItem Content="Always the chosen monitors" Tag="ChosenMonitors" />
             </ComboBox>
         </ui:CardControl>
 
@@ -44,5 +44,28 @@
                         IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="Setting_Changed" />
             </StackPanel>
         </ui:CardControl>
+
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon Color24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Colour" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Text="Black dims; a dark colour tints" Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <StackPanel x:Name="SwatchPanel" Orientation="Horizontal" VerticalAlignment="Center" />
+                <TextBox x:Name="ColorBox" Width="90" Margin="10,0,0,0" VerticalAlignment="Center"
+                         LostFocus="Color_Changed" KeyDown="ColorBox_KeyDown" />
+            </StackPanel>
+        </ui:CardControl>
+
+        <TextBlock Style="{StaticResource SectionHeaderText}" Text="Monitors to dim" />
+        <Border Style="{StaticResource SurfaceCard}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SecondaryText}" Margin="0,0,0,8"
+                           Text="Leave all unticked to include every monitor. Example: tick only the Dell and choose “Always” to keep it dark while playing on the G9." />
+                <StackPanel x:Name="MonitorChecks" />
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

@@ -30,6 +30,14 @@ public partial class FadingWindow : Window
 
         MonitorId = monitor.DeviceId;
         Opacity = settings.Opacity;
+        SetColor(settings.Color);
+    }
+
+    /// <summary>Sets the dimming colour from "#RRGGBB" (black when it cannot be read).</summary>
+    public void SetColor(string hex)
+    {
+        try { Background = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex)); }
+        catch { Background = System.Windows.Media.Brushes.Black; }
     }
 
     /// <summary>Covers the whole monitor. Call after Show (needs a window handle).</summary>

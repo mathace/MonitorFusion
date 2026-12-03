@@ -135,7 +135,10 @@ public class FadingService
             return;
         }
 
-        var monitors = _monitorService.GetAllMonitors();
+        // Only the monitors chosen in the settings (all when none are chosen) get a fader.
+        var monitors = _monitorService.GetAllMonitors()
+            .Where(m => settings.Monitors.Count == 0 || settings.Monitors.Contains(MonitorKey.For(m)))
+            .ToList();
 
         // Update existing windows opacity or create new ones
         foreach (var monitor in monitors)
@@ -154,6 +157,7 @@ public class FadingService
             {
                 var fader = _fadingWindows[key];
                 fader.Opacity = settings.Opacity;
+                fader.SetColor(settings.Color);
                 
                 // Dimensions already match by definition of the key, just ensure active
                 fader.PlaceOverMonitor(monitor);
@@ -194,7 +198,11 @@ public class FadingService
             var boundsKey = kvp.Key;
             var window = kvp.Value;
 
-            if (settings.Mode == "InactiveMonitors" || settings.Mode == "AllExceptActiveWindow")
+            if (settings.Mode == "ChosenMonitors")
+            {
+                window.Visibility = Visibility.Visible;   // always dim the chosen monitors
+            }
+            else
             {
                 if (boundsKey != activeBoundsKey && !string.IsNullOrEmpty(activeBoundsKey))
                 {

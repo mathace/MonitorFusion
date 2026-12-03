@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using MonitorFusion.App.Services;
 using MonitorFusion.Core.Models;
 using MonitorFusion.Core.Services;
 using Wpf.Ui.Appearance;
@@ -323,6 +324,13 @@ public partial class MainWindow : FluentWindow
     // CDS_TEST results per monitor and mode; modes do not change while the app runs.
     private readonly Dictionary<string, bool> _modeTestCache = new();
 
+    private void ReportMonitorChange(string title, (bool Ok, string Message) result)
+        => TrayIcon.ShowBalloonTip(title, result.Message,
+            result.Ok ? Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info : Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT p);
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] private struct POINT { public int X, Y; }
+
     private void TrayMenu_Opened(object sender, RoutedEventArgs e)
     {
         RefreshDisplayMenu();
@@ -429,8 +437,60 @@ public partial class MainWindow : FluentWindow
                 item.Click += (_, _) => SwitchResolution(deviceId, choice);
                 sub.Items.Add(item);
             }
+
+            sub.Items.Add(new Separator());
+            var m = monitor;
+            var primary = new MenuItem { Header = "Make main monitor", IsEnabled = !monitor.IsPrimary };
+            primary.Click += (_, _) => ReportMonitorChange("Main monitor", MonitorPower.MakePrimary(m));
+            var off = new MenuItem { Header = "Turn off", IsEnabled = !monitor.IsPrimary && monitors.Count > 1,
+                                     ToolTip = monitor.IsPrimary ? "Make another monitor the main one first" : null };
+            off.Click += (_, _) => ReportMonitorChange("Monitor", MonitorPower.TurnOff(m));
+            sub.Items.Add(primary);
+            sub.Items.Add(off);
             DisplayMenu.Items.Add(sub);
         }
+
+        foreach (var turnedOff in App.SettingsService.Load().TurnedOffMonitors)
+        {
+            var t = turnedOff;
+            var on = new MenuItem { Header = $"Turn on {t.Name}" };
+            on.Click += (_, _) => ReportMonitorChange("Monitor", MonitorPower.TurnOn(t));
+            DisplayMenu.Items.Add(on);
+        }
+
+        // Live mirrors of a monitor, a part of a split monitor, or a dragged-out area
+        var mirror = new MenuItem { Header = "Mirror" };
+        var split = App.SettingsService.Load().Split;
+        foreach (var monitor in monitors)
+        {
+            var whole = monitor;
+            var item = new MenuItem { Header = $"{monitor.DisplayNumber}  {monitor.FriendlyName}" };
+            item.Click += (_, _) => ScreenMirrorWindow.Open(whole.Bounds, whole.FriendlyName);
+            mirror.Items.Add(item);
+            var parts = split.Enabled ? split.For(monitor)?.PartsIn(monitor.WorkArea) : null;
+            if (parts == null) continue;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var part = parts[i];
+                string label = $"{monitor.FriendlyName}, part {i + 1}";
+                var partItem = new MenuItem { Header = "      Part " + (i + 1) };
+                partItem.Click += (_, _) => ScreenMirrorWindow.Open(part, label);
+                mirror.Items.Add(partItem);
+            }
+        }
+        mirror.Items.Add(new Separator());
+        var area = new MenuItem { Header = "An area of the screen…" };
+        area.Click += (_, _) =>
+        {
+            GetCursorPos(out var p);
+            var target = App.MonitorService.GetMonitorAt(p.X, p.Y) ?? monitors.First(x => x.IsPrimary);
+            var picker = new AreaPickerWindow(target);
+            picker.ShowDialog();
+            if (picker.Result is { } r) ScreenMirrorWindow.Open(r, $"{target.FriendlyName} area");
+        };
+        mirror.Items.Add(area);
+        DisplayMenu.Items.Add(new Separator());
+        DisplayMenu.Items.Add(mirror);
 
         var profiles = App.SettingsService.Load().MonitorProfiles;
         if (profiles.Count > 0)
