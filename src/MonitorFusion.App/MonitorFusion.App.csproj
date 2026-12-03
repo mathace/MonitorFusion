@@ -14,7 +14,7 @@
     <Description>Multi-Monitor Management Made Easy</Description>
     <Company>MonitorFusion contributors</Company>
     <Product>MonitorFusion</Product>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
