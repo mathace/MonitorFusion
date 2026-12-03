@@ -28,6 +28,7 @@ public partial class MainWindow : FluentWindow
         new("zones",     "Zones",             SymbolRegular.BoardSplit24,         () => new ZoneLayoutEditorView()),
         new("split",     "Split & margins",   SymbolRegular.SplitVertical24,      () => new SplitSettingsView()),
         new("mouse",     "Mouse",             SymbolRegular.CursorClick24,        () => new MouseSettingsView()),
+        new("triggers",  "Triggers",          SymbolRegular.Flash24,              () => new TriggersView()),
         new("windowtools", "Window tools",    SymbolRegular.WindowWrench24,       () => new WindowToolsView()),
         new("snapping",  "Window snapping",   SymbolRegular.ArrowMinimize24,      () => new SnappingSettingsView()),
         new("layouts",   "Window layouts",    SymbolRegular.WindowApps24,         () => new WindowLayoutsView()),
@@ -341,6 +342,10 @@ public partial class MainWindow : FluentWindow
         if (hwnd == IntPtr.Zero || hwnd == new WindowInteropHelper(this).Handle) return;
         action(hwnd);
     }
+
+    /// <summary>Shows notifications from "Show notification" trigger actions.</summary>
+    internal void HookTriggerNotifications()
+        => App.TriggerService.Notification += (title, message) => Dispatcher.BeginInvoke(() => Notify(title, message));
 
     private void Notify(string title, string message)
         => TrayIcon.ShowBalloonTip(title, message, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
