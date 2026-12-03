@@ -37,6 +37,7 @@ public partial class App : Application
     internal static DesktopIconWatcher DesktopIconWatcher { get; private set; } = null!;
     internal static TrayHideService TrayHideService { get; private set; } = null!;
     internal static WindowWatcher WindowWatcher { get; private set; } = null!;
+    internal static TriggerService TriggerService { get; private set; } = null!;
 
     // Shared log directory used by crash handlers (created on first use)
     private static string LogDir =>
@@ -120,6 +121,8 @@ public partial class App : Application
         DesktopIconWatcher = new DesktopIconWatcher(MonitorService, SettingsService);
         TrayHideService = new TrayHideService();
         WindowWatcher = new WindowWatcher(MonitorService);
+        TriggerService = new TriggerService(MonitorService, SettingsService);
+        MonitorProfileService.ProfileApplied += p => TriggerService.OnDisplayProfileApplied(p.Name);
         MonitorProfileService.ProfileApplied += ApplyProfileLinks;
 
         // Load settings
@@ -178,6 +181,8 @@ public partial class App : Application
         var mainWindow = new Views.MainWindow();
         MainWindow = mainWindow;
         mainWindow.InitializeBackgroundServices();   // hotkeys and hooks work while hidden in the tray
+        mainWindow.HookTriggerNotifications();
+        TriggerService.Start();                      // after the tray icon exists: triggers can show notifications
         if (!settings.General.StartMinimized)
             mainWindow.Show();
     }
@@ -244,6 +249,7 @@ public partial class App : Application
         MarginService?.Dispose();
         DesktopIconWatcher?.Dispose();
         WindowWatcher?.Dispose();
+        TriggerService?.Dispose();
         TrayHideService?.Dispose();   // hidden windows come back
         WindowTools.RestoreAll();     // no window stays see-through or rolled up
         _activateEvent?.Dispose();

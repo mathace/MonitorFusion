@@ -382,7 +382,7 @@ public class ZoneService : IDisposable
 
     // ── Helpers ────────────────────────────────────────────────────────────────
 
-    private ZoneLayout? GetLayoutForMonitor(MonitorInfo monitor, IReadOnlyCollection<MonitorInfo> connected)
+    internal ZoneLayout? GetLayoutForMonitor(MonitorInfo monitor, IReadOnlyCollection<MonitorInfo> connected)
         => ZoneLayout.FindFor(_settings.Layouts, monitor, connected);
 
     private bool HasAnyLayout()

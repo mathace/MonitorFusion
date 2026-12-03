@@ -36,6 +36,9 @@ public class AppSettings
     /// <summary>Monitors split into parts that maximized windows fill like separate screens.</summary>
     public MonitorSplitSettings Split { get; set; } = new();
 
+    /// <summary>Rules that run actions when windows open, displays change, the PC wakes, …</summary>
+    public TriggerSettings Triggers { get; set; } = new();
+
     /// <summary>Active-window frame, move/size readout, dialogs on their parent's monitor.</summary>
     public WindowToolsSettings WindowTools { get; set; } = new();
 

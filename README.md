@@ -32,6 +32,7 @@ Download **MonitorFusion-Setup-x.y.z.exe** from the [latest release](https://git
 | **Monitor margins** | Keep space free along any monitor edge, like the taskbar does: maximized windows, zones and parts stay clear of it. |
 | **Mouse between monitors** | The pointer never sticks where a shorter monitor ends (or monitors of different heights are matched proportionally). Optional wrap-around at the desktop ends, and **Ctrl+Alt+Win+L** locks the pointer inside the active window. |
 | **Desktop icons** | Keeps desktop icons in place: the arrangement of each display setup is remembered and put back after a resolution change. Arrangements can also be saved by name. |
+| **Triggers** | Rules that run steps on their own: when a window opens, becomes active, is minimized or closes, a program starts or exits, the displays change, a display profile is applied, the PC wakes, the desktop is locked or unlocked, or on a timer. Steps include moving windows to a monitor, part, zone or exact position, maximizing, keeping on top, see-through, applying a display profile, switching the sound output, restoring icons or a window layout, notifications and running programs. |
 | **Window tools** | Shortcuts for the active window: always on top, see-through, hide to the notification area, roll up to the title bar, live mirror. Optional frame around the active window and a size readout while moving; dialogs that open on another monitor move onto their window. |
 | **Sound output** | Switch the default sound output from the tray or with **Ctrl+Alt+Win+A**. |
 | **Zone hotkeys** | **Ctrl+Alt+Win+arrows** move the active window to the neighbouring zone, across monitors. |
@@ -106,6 +107,7 @@ MonitorFusion.App    — WPF application (WPF-UI Fluent controls), tray icon, ov
 | `MarginService` | Monitor margins, registered as desktop toolbars so Windows shrinks the work area |
 | `CursorService` / `CursorRouter` | Pointer crossing between monitors (low-level mouse hook), wrap-around, cursor lock |
 | `DesktopIconService` / `DesktopIconWatcher` | Desktop icon positions through the shell view; per-display-setup restore |
+| `TriggerService` | Trigger rules: WinEvent hook, process poll, system events; runs the steps |
 | `WindowTools` / `TrayHideService` / `WindowWatcher` | Window tools; active-window frame, size readout, dialogs onto their parent |
 | `AudioDeviceService` | Sound outputs (Core Audio) and switching the default output |
 | `DisplayRestoreService` / `WindowLayoutSnapshotter` | Window restore after a monitor reconnects |

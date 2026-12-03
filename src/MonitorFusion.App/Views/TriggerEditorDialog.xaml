@@ -1,0 +1,78 @@
+<ui:FluentWindow x:Class="MonitorFusion.App.Views.TriggerEditorDialog"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="Trigger" Width="760" Height="860" MinHeight="500"
+                 WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
+                 ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" ShowInTaskbar="False">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ui:TitleBar Title="Trigger" ShowMinimize="False" ShowMaximize="False" />
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,4,24,8">
+            <StackPanel>
+                <TextBlock Text="Name" Style="{StaticResource BodyTextBlockStyle}" Margin="0,0,0,4" />
+                <ui:TextBox x:Name="NameBox" PlaceholderText="For example: Poker tables to the big part" Margin="0,0,0,16" />
+
+                <TextBlock Text="When" Style="{StaticResource SubtitleTextBlockStyle}" FontSize="18" Margin="0,0,0,8" />
+                <ComboBox x:Name="EventCombo" SelectionChanged="Event_Changed" Margin="0,0,0,10" />
+
+                <StackPanel x:Name="ProfilePanel" Margin="0,0,0,10">
+                    <TextBlock Text="Display profile (leave empty for any)" Style="{StaticResource SecondaryText}" Margin="0,0,0,4" />
+                    <ComboBox x:Name="ProfileCombo" />
+                </StackPanel>
+
+                <StackPanel x:Name="TimerPanel" Orientation="Horizontal" Margin="0,0,0,10">
+                    <TextBlock Text="Every" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox x:Name="TimerBox" Width="70" />
+                    <TextBlock Text="minutes" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </StackPanel>
+
+                <Border Style="{StaticResource SurfaceCard}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock x:Name="FilterHeading" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,0,0,2" />
+                        <TextBlock x:Name="FilterHint" Style="{StaticResource SecondaryText}" Margin="0,0,0,10" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="110" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="From a window" VerticalAlignment="Center" Style="{StaticResource SecondaryText}" />
+                            <ComboBox x:Name="PickCombo" Grid.Column="1" Margin="0,0,0,8" SelectionChanged="Pick_Changed" />
+                            <TextBlock Grid.Row="1" Text="Program" VerticalAlignment="Center" />
+                            <ui:TextBox x:Name="ProcessBox" Grid.Row="1" Grid.Column="1" PlaceholderText="Process name, e.g. GGnet (any if empty; * wildcards)" Margin="0,0,0,6" />
+                            <TextBlock x:Name="TitleLabel" Grid.Row="2" Text="Title contains" VerticalAlignment="Center" />
+                            <ui:TextBox x:Name="TitleBox" Grid.Row="2" Grid.Column="1" PlaceholderText="Part of the window title (any if empty)" Margin="0,0,0,6" />
+                            <TextBlock x:Name="ClassLabel" Grid.Row="3" Text="Window class" VerticalAlignment="Center" />
+                            <ui:TextBox x:Name="ClassBox" Grid.Row="3" Grid.Column="1" PlaceholderText="Advanced: the window's class name (any if empty)" />
+                        </Grid>
+                        <CheckBox x:Name="OnceCheck" Content="Only once for each window" Margin="0,10,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="Then" Style="{StaticResource SubtitleTextBlockStyle}" FontSize="18" Margin="0,0,0,8" />
+                <StackPanel x:Name="ActionsPanel" />
+                <ui:Button Content="Add a step" Icon="{ui:SymbolIcon Add24}" Margin="0,4,0,0" Click="AddAction_Click" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid Grid.Row="2" Margin="24,12,24,20">
+            <ui:Button Content="Run now" Icon="{ui:SymbolIcon Play24}" HorizontalAlignment="Left" Click="RunNow_Click"
+                       ToolTip="Runs the steps now on every window that matches" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:Button Content="Save" Appearance="Primary" MinWidth="96" IsDefault="True" Click="Save_Click" />
+                <ui:Button Content="Cancel" MinWidth="96" Margin="8,0,0,0" IsCancel="True" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

@@ -445,6 +445,14 @@ public class WindowManagementService
     /// a half of a 7680 px super-ultrawide does not fit on a 2560 px monitor.
     /// A maximized window stays maximized on the target monitor.
     /// </summary>
+    public void MoveWindowToMonitor(IntPtr hwnd, MonitorInfo toMonitor)
+    {
+        var monitors = _monitorService.GetAllMonitors();
+        var from = GetMonitorOfWindow(hwnd, monitors);
+        if (from != null && MonitorKey.For(from) != MonitorKey.For(toMonitor))
+            MoveWindowToMonitor(hwnd, from, toMonitor);
+    }
+
     private void MoveWindowToMonitor(IntPtr hwnd, MonitorInfo fromMonitor, MonitorInfo toMonitor)
     {
         bool wasMaximized = IsZoomed(hwnd);
