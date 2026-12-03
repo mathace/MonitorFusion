@@ -18,10 +18,9 @@
         </ui:CardControl>
 
         <TextBlock Style="{StaticResource SectionHeaderText}" Text="Monitors" />
-        <StackPanel x:Name="MonitorPanel" Style="{StaticResource DependentSettings}"
-                    IsEnabled="{Binding ElementName=EnabledSwitch, Path=IsChecked}" />
+        <StackPanel x:Name="MonitorPanel" />
 
         <TextBlock Style="{StaticResource SecondaryText}" Margin="2,12,0,0"
-                   Text="Windows that are already maximized keep their size until you maximize them again. Borderless games and full-screen video always cover the whole monitor. On a monitor without zones, Ctrl+Alt+Win+arrows move the active window from part to part." />
+                   Text="Margins keep space free along a monitor's edges, the way the taskbar does: maximized windows, zones and parts all stay clear of it. Windows that are already maximized keep their size until you maximize them again. Borderless games and full-screen video always cover the whole monitor. On a monitor without zones, Ctrl+Alt+Win+arrows move the active window from part to part." />
     </StackPanel>
 </UserControl>

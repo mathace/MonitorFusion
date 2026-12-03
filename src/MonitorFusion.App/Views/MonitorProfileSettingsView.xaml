@@ -58,6 +58,9 @@
                         </ui:CardControl.Header>
                         <StackPanel Orientation="Horizontal">
                             <ui:Button Content="Apply" MinWidth="96" Tag="{Binding Name}" Click="ApplyProfile_Click" />
+                            <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Link24}" Margin="8,0,0,0"
+                                       ToolTip="Sound, wallpaper and desktop icons to switch with this profile"
+                                       Tag="{Binding Name}" Click="ProfileLinks_Click" />
                             <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Delete24}" Margin="8,0,0,0"
                                        ToolTip="Delete profile" Tag="{Binding Name}" Click="DeleteProfile_Click" />
                         </StackPanel>

@@ -36,6 +36,8 @@
                         <MenuItem Header="Save current layout as…" Click="SavePositionsAs_Click" />
                         <Separator />
                     </MenuItem>
+                    <MenuItem Header="Sound output" x:Name="AudioMenu" />
+                    <MenuItem Header="Desktop icons" x:Name="DesktopIconsMenu" />
                     <MenuItem Header="Toggle focus mode" Click="ToggleFocusMode_Click" />
                     <Separator />
                     <MenuItem Header="Exit" Click="Exit_Click" />

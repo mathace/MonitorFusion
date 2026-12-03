@@ -44,7 +44,7 @@ public partial class SplitSettingsView : UserControl
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        for (int i = 0; i < 3; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (int i = 0; i < 4; i++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         card.Child = grid;
 
         // Name and size
@@ -64,6 +64,7 @@ public partial class SplitSettingsView : UserControl
 
         // Choice of split
         var combo = new ComboBox { MinWidth = 240, VerticalAlignment = VerticalAlignment.Center };
+        combo.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding(nameof(EnabledSwitch.IsChecked)) { Source = EnabledSwitch });
         combo.Items.Add(new ComboBoxItem { Content = "Not split", Tag = null });
         for (int i = 0; i < MonitorSplit.Templates.Count; i++)
             combo.Items.Add(new ComboBoxItem
@@ -91,6 +92,35 @@ public partial class SplitSettingsView : UserControl
         Grid.SetRow(customRow, 1);
         Grid.SetColumnSpan(customRow, 2);
         grid.Children.Add(customRow);
+
+        // Margins (physical pixels on each edge)
+        var marginRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
+        marginRow.Children.Add(new TextBlock
+        {
+            Text = "Margins (px)",
+            Style = (Style)FindResource("SecondaryText"),
+            VerticalAlignment = VerticalAlignment.Center,
+            Width = 92,
+        });
+        var margins = MonitorKey.TryGet(App.SettingsService.Load().MonitorMargins, monitor, out var savedMargins)
+            ? savedMargins : new MonitorMargins();
+        var marginBoxes = new Dictionary<string, TextBox>();
+        foreach (var (label, value) in new[] { ("Left", margins.Left), ("Top", margins.Top), ("Right", margins.Right), ("Bottom", margins.Bottom) })
+        {
+            marginRow.Children.Add(new TextBlock
+            {
+                Text = label,
+                Style = (Style)FindResource("SecondaryText"),
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(12, 0, 6, 0),
+            });
+            var box = new TextBox { Width = 64, Text = value.ToString(), VerticalAlignment = VerticalAlignment.Center };
+            marginBoxes[label] = box;
+            marginRow.Children.Add(box);
+        }
+        Grid.SetRow(marginRow, 3);
+        Grid.SetColumnSpan(marginRow, 2);
+        grid.Children.Add(marginRow);
 
         // Preview
         var preview = new Grid { Height = 72, Margin = new Thickness(0, 14, 0, 0) };
@@ -126,6 +156,37 @@ public partial class SplitSettingsView : UserControl
                 Grid.SetColumn(cell, i);
                 preview.Children.Add(cell);
             }
+        }
+
+        void SaveMargins()
+        {
+            int Read(string key) => int.TryParse(marginBoxes[key].Text.Trim(), out int v) ? Math.Clamp(v, 0, 2000) : 0;
+            var updated = new MonitorMargins { Left = Read("Left"), Top = Read("Top"), Right = Read("Right"), Bottom = Read("Bottom") };
+            foreach (var (key, box) in marginBoxes)
+                box.Text = (key switch { "Left" => updated.Left, "Top" => updated.Top, "Right" => updated.Right, _ => updated.Bottom }).ToString();
+
+            var all = App.SettingsService.Load();
+            if (updated.IsEmpty) MonitorKey.Remove(all.MonitorMargins, monitor);
+            else MonitorKey.Set(all.MonitorMargins, monitor, updated);
+            App.SettingsService.Save(all);
+            App.MarginService.Apply();
+
+            // The work area changes once Windows has moved things out of the way.
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                monitor = App.MonitorService.GetAllMonitors().FirstOrDefault(m => MonitorKey.For(m) == MonitorKey.For(monitor)) ?? monitor;
+                App.SplitService.Reload();
+                ShowPreview(App.SettingsService.Load().Split.For(monitor)?.Columns);
+            };
+            timer.Start();
+        }
+
+        foreach (var box in marginBoxes.Values)
+        {
+            box.LostFocus += (_, _) => { if (!_loading) SaveMargins(); };
+            box.KeyDown += (_, e) => { if (e.Key == Key.Enter) SaveMargins(); };
         }
 
         void Save(IReadOnlyList<double>? columns)

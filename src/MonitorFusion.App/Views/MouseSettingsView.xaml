@@ -1,0 +1,57 @@
+<UserControl x:Class="MonitorFusion.App.Views.MouseSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <StackPanel>
+        <TextBlock Style="{StaticResource PageDescriptionText}"
+                   Text="How the mouse pointer moves between monitors, especially monitors of different sizes." />
+
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon ArrowBidirectionalLeftRight24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Moving between monitors" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock x:Name="CrossingDescription" Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ComboBox x:Name="CrossingCombo" MinWidth="240" SelectionChanged="Setting_Changed">
+                <ComboBoxItem Content="Windows default" Tag="Off" />
+                <ComboBoxItem Content="Never stick at edges" Tag="Jump" />
+                <ComboBoxItem Content="Match monitor heights" Tag="Scale" />
+            </ComboBox>
+        </ui:CardControl>
+
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon ArrowRepeatAll24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Wrap around left and right" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Text="Leaving one end of the desktop brings the pointer back in at the other end" Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch x:Name="WrapHorizontalSwitch" OnContent="On" OffContent="Off"
+                             Checked="Setting_Changed" Unchecked="Setting_Changed" />
+        </ui:CardControl>
+
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon ArrowSortDown24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Wrap around top and bottom" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Text="Leaving the top of the desktop brings the pointer back in at the bottom" Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch x:Name="WrapVerticalSwitch" OnContent="On" OffContent="Off"
+                             Checked="Setting_Changed" Unchecked="Setting_Changed" />
+        </ui:CardControl>
+
+        <TextBlock Style="{StaticResource SectionHeaderText}" Text="Lock the mouse to a window" />
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon LockClosed24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Keep the pointer inside the active window" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Style="{StaticResource SecondaryText}"
+                               Text="Useful for games in a window: the pointer cannot drift onto the next monitor. Press the shortcut again to release it. The lock pauses while another window is in front and ends when the window closes." />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <TextBlock x:Name="LockShortcutText" Style="{StaticResource MonoText}" VerticalAlignment="Center" />
+        </ui:CardControl>
+    </StackPanel>
+</UserControl>

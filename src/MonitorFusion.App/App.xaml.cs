@@ -32,6 +32,9 @@ public partial class App : Application
     public static ZoneService ZoneService { get; private set; } = null!;
     public static DisplayRestoreService DisplayRestoreService { get; private set; } = null!;
     public static SplitMaximizeService SplitService { get; private set; } = null!;
+    public static CursorService CursorService { get; private set; } = null!;
+    internal static MarginService MarginService { get; private set; } = null!;
+    internal static DesktopIconWatcher DesktopIconWatcher { get; private set; } = null!;
 
     // Shared log directory used by crash handlers (created on first use)
     private static string LogDir =>
@@ -109,6 +112,10 @@ public partial class App : Application
         ZoneService = new ZoneService(MonitorService, SettingsService);
         DisplayRestoreService = new DisplayRestoreService(MonitorService, SettingsService);
         SplitService = new SplitMaximizeService(MonitorService, () => SettingsService.Load().Split);
+        CursorService = new CursorService(MonitorService);
+        MarginService = new MarginService(MonitorService, SettingsService);
+        DesktopIconWatcher = new DesktopIconWatcher(MonitorService, SettingsService);
+        MonitorProfileService.ProfileApplied += ApplyProfileLinks;
 
         // Load settings
         var settings = SettingsService.Load();
@@ -141,8 +148,23 @@ public partial class App : Application
 
         // Maximized windows fill one part of a split monitor. Monitor positions change with
         // resolution switches and monitors waking up, so the parts are worked out again then.
+        // Margins first: they change the work areas the split parts are worked out from.
+        MarginService.Apply();
         SplitService.Start();
-        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(SplitService.Reload);
+        CursorService.Configure(settings.Mouse);
+        DesktopIconWatcher.Start();
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            MarginService.Apply();
+            SplitService.Reload();
+            CursorService.ReloadMonitors();
+        });
+        // Work-area changes (taskbar moved or resized, margins) arrive as a settings change.
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, e) =>
+        {
+            if (e.Category == Microsoft.Win32.UserPreferenceCategory.Desktop)
+                Dispatcher.BeginInvoke(SplitService.Reload);
+        };
 
         // Match the Windows light/dark theme and accent colour.
         Wpf.Ui.Appearance.ApplicationThemeManager.ApplySystemTheme();
@@ -152,6 +174,44 @@ public partial class App : Application
         mainWindow.InitializeBackgroundServices();   // hotkeys and hooks work while hidden in the tray
         if (!settings.General.StartMinimized)
             mainWindow.Show();
+    }
+
+    /// <summary>
+    /// Applies what a display profile is linked to: the sound output right away, the wallpaper
+    /// and desktop icons once the displays have settled into the new arrangement.
+    /// </summary>
+    private void ApplyProfileLinks(MonitorProfile profile)
+    {
+        if (!string.IsNullOrEmpty(profile.LinkedAudioDeviceId))
+        {
+            var output = AudioDeviceService.Find(AudioDeviceService.GetOutputs(), profile.LinkedAudioDeviceId, profile.LinkedAudioDeviceName);
+            if (output != null) AudioDeviceService.SetDefaultOutput(output.Id);
+        }
+
+        var settings = SettingsService.Load();
+        if (!string.IsNullOrEmpty(profile.LinkedIconLayout))
+        {
+            var layout = settings.DesktopIcons.Saved.FirstOrDefault(l => l.Name == profile.LinkedIconLayout);
+            if (layout != null) DesktopIconWatcher.RestoreWhenSettled(layout);
+        }
+
+        if (!string.IsNullOrEmpty(profile.LinkedWallpaperProfile))
+        {
+            var wallpaper = settings.WallpaperProfiles.FirstOrDefault(p => p.Name == profile.LinkedWallpaperProfile);
+            if (wallpaper != null)
+            {
+                var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                timer.Tick += (_, _) =>
+                {
+                    timer.Stop();
+                    WallpaperService.ApplyProfile(wallpaper);
+                    var all = SettingsService.Load();
+                    all.ActiveWallpaperProfile = wallpaper.Name;
+                    SettingsService.Save(all);
+                };
+                timer.Start();
+            }
+        }
     }
 
     private void BringToFront()
@@ -174,6 +234,9 @@ public partial class App : Application
         ZoneService?.Stop();
         DisplayRestoreService?.Stop();
         SplitService?.Stop();
+        CursorService?.Dispose();
+        MarginService?.Dispose();
+        DesktopIconWatcher?.Dispose();
         _activateEvent?.Dispose();
         if (_ownsMutex) _singleInstanceMutex?.ReleaseMutex();
         _singleInstanceMutex?.Dispose();

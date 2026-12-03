@@ -281,6 +281,12 @@ public partial class MonitorProfileSettingsView : UserControl
         }
     }
 
+    private void ProfileLinks_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string name }) return;
+        new ProfileLinksDialog(name) { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+
     private void ApplyProfile_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: string profileName }) return;

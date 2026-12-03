@@ -26,10 +26,12 @@ public partial class MainWindow : FluentWindow
         new("monitors",  "Monitors",          SymbolRegular.Desktop24,            () => new MonitorsView()),
         new("profiles",  "Display profiles",  SymbolRegular.DesktopEdit24,        () => new MonitorProfileSettingsView()),
         new("zones",     "Zones",             SymbolRegular.BoardSplit24,         () => new ZoneLayoutEditorView()),
-        new("split",     "Split monitors",    SymbolRegular.SplitVertical24,      () => new SplitSettingsView()),
+        new("split",     "Split & margins",   SymbolRegular.SplitVertical24,      () => new SplitSettingsView()),
+        new("mouse",     "Mouse",             SymbolRegular.CursorClick24,        () => new MouseSettingsView()),
         new("snapping",  "Window snapping",   SymbolRegular.ArrowMinimize24,      () => new SnappingSettingsView()),
         new("layouts",   "Window layouts",    SymbolRegular.WindowApps24,         () => new WindowLayoutsView()),
         new("hotkeys",   "Hotkeys",           SymbolRegular.Keyboard24,           () => new HotkeySettingsView()),
+        new("icons",     "Desktop icons",     SymbolRegular.Apps24,               () => new DesktopIconsView()),
         new("wallpaper", "Wallpaper",         SymbolRegular.Image24,              () => new WallpaperSettingsView()),
         new("taskbar",   "Taskbar",           SymbolRegular.TableBottomRow24,     () => new TaskbarSettingsView()),
         new("focus",     "Focus mode",        SymbolRegular.WeatherMoon24,        () => new FadingSettingsView()),
@@ -151,6 +153,8 @@ public partial class MainWindow : FluentWindow
                         "SaveWindowPositions" => () => SavePositions_Click(null!, null!),
                         "RestoreWindowPositions" => () => RestorePositions_Click(null!, null!),
                         "ToggleFocusMode" => () => ToggleFocusMode_Click(null!, null!),
+                        "ToggleCursorLock" => ToggleCursorLock,
+                        "NextAudioOutput" => NextAudioOutput,
                         _ => () => { } // Unknown action
                     };
 
@@ -307,7 +311,72 @@ public partial class MainWindow : FluentWindow
     // CDS_TEST results per monitor and mode; modes do not change while the app runs.
     private readonly Dictionary<string, bool> _modeTestCache = new();
 
-    private void TrayMenu_Opened(object sender, RoutedEventArgs e) => RefreshDisplayMenu();
+    private void TrayMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        RefreshDisplayMenu();
+        RefreshAudioMenu();
+        RefreshDesktopIconsMenu();
+    }
+
+    // ── Mouse, sound and desktop icons ─────────────────────────────────────
+
+    private void ToggleCursorLock()
+    {
+        bool locked = App.CursorService.ToggleCursorLock();
+        TrayIcon.ShowBalloonTip("Mouse",
+            locked ? "The mouse is locked inside the active window. Press the shortcut again to release it."
+                   : "The mouse can leave the window again.",
+            Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
+    }
+
+    /// <summary>Makes the next sound output (alphabetically, wrapping round) the default.</summary>
+    private void NextAudioOutput()
+    {
+        var outputs = AudioDeviceService.GetOutputs();
+        if (outputs.Count < 2) return;
+        int current = outputs.FindIndex(o => o.IsDefault);
+        var next = outputs[(current + 1) % outputs.Count];
+        if (AudioDeviceService.SetDefaultOutput(next.Id))
+            TrayIcon.ShowBalloonTip("Sound output", next.Name, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
+    }
+
+    private void RefreshAudioMenu()
+    {
+        AudioMenu.Items.Clear();
+        var outputs = AudioDeviceService.GetOutputs();
+        foreach (var output in outputs)
+        {
+            var item = new MenuItem { Header = output.Name, IsChecked = output.IsDefault };
+            string id = output.Id;
+            item.Click += (_, _) => AudioDeviceService.SetDefaultOutput(id);
+            AudioMenu.Items.Add(item);
+        }
+        if (outputs.Count == 0)
+            AudioMenu.Items.Add(new MenuItem { Header = "No sound outputs found", IsEnabled = false });
+    }
+
+    private void RefreshDesktopIconsMenu()
+    {
+        DesktopIconsMenu.Items.Clear();
+        var save = new MenuItem { Header = "Save arrangement as…" };
+        save.Click += (_, _) => { Show(); Activate(); Navigate("icons"); };
+        DesktopIconsMenu.Items.Add(save);
+        var saved = App.SettingsService.Load().DesktopIcons.Saved;
+        if (saved.Count > 0) DesktopIconsMenu.Items.Add(new Separator());
+        foreach (var layout in saved)
+        {
+            var item = new MenuItem { Header = $"Restore “{layout.Name}”" };
+            var l = layout;
+            item.Click += (_, _) =>
+            {
+                var result = DesktopIconService.Restore(l);
+                if (result.AutoArrange)
+                    TrayIcon.ShowBalloonTip("Desktop icons", "Turn off “Auto arrange icons” (right-click the desktop › View) so icons can be placed.",
+                        Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
+            };
+            DesktopIconsMenu.Items.Add(item);
+        }
+    }
 
     /// <summary>
     /// Fills the tray "Display" submenu: per monitor the resolutions Windows accepts (current one
