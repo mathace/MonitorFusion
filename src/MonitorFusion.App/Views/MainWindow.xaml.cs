@@ -28,6 +28,7 @@ public partial class MainWindow : FluentWindow
         new("zones",     "Zones",             SymbolRegular.BoardSplit24,         () => new ZoneLayoutEditorView()),
         new("split",     "Split & margins",   SymbolRegular.SplitVertical24,      () => new SplitSettingsView()),
         new("mouse",     "Mouse",             SymbolRegular.CursorClick24,        () => new MouseSettingsView()),
+        new("windowtools", "Window tools",    SymbolRegular.WindowWrench24,       () => new WindowToolsView()),
         new("snapping",  "Window snapping",   SymbolRegular.ArrowMinimize24,      () => new SnappingSettingsView()),
         new("layouts",   "Window layouts",    SymbolRegular.WindowApps24,         () => new WindowLayoutsView()),
         new("hotkeys",   "Hotkeys",           SymbolRegular.Keyboard24,           () => new HotkeySettingsView()),
@@ -155,6 +156,15 @@ public partial class MainWindow : FluentWindow
                         "ToggleFocusMode" => () => ToggleFocusMode_Click(null!, null!),
                         "ToggleCursorLock" => ToggleCursorLock,
                         "NextAudioOutput" => NextAudioOutput,
+                        "ToggleAlwaysOnTop" => () => WithActiveWindow(h => Notify("Always on top", WindowTools.ToggleTopmost(h) ? "On for this window" : "Off for this window")),
+                        "CycleTransparency" => () => WithActiveWindow(h =>
+                        {
+                            int percent = WindowTools.CycleOpacity(h);
+                            Notify("Transparency", percent < 0 ? "This window cannot be made see-through." : $"{percent} % opaque");
+                        }),
+                        "MinimizeToTray" => () => WithActiveWindow(h => App.TrayHideService.Hide(h)),
+                        "ToggleRollUp" => () => WithActiveWindow(h => WindowTools.ToggleRollUp(h)),
+                        "MirrorWindow" => () => WithActiveWindow(MirrorWindow.Open),
                         _ => () => { } // Unknown action
                     };
 
@@ -316,9 +326,24 @@ public partial class MainWindow : FluentWindow
         RefreshDisplayMenu();
         RefreshAudioMenu();
         RefreshDesktopIconsMenu();
+        ShowHiddenWindowsItem.Visibility = App.TrayHideService.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ShowHiddenWindowsItem.Header = $"Show hidden windows ({App.TrayHideService.Count})";
     }
 
+    private void ShowHiddenWindows_Click(object sender, RoutedEventArgs e) => App.TrayHideService.ShowAll();
+
     // ── Mouse, sound and desktop icons ─────────────────────────────────────
+
+    /// <summary>Runs a window tool on the active window (never on MonitorFusion itself, the desktop or the taskbar).</summary>
+    private void WithActiveWindow(Action<IntPtr> action)
+    {
+        IntPtr hwnd = WindowTools.ActiveWindow();
+        if (hwnd == IntPtr.Zero || hwnd == new WindowInteropHelper(this).Handle) return;
+        action(hwnd);
+    }
+
+    private void Notify(string title, string message)
+        => TrayIcon.ShowBalloonTip(title, message, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
 
     private void ToggleCursorLock()
     {

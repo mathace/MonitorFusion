@@ -1,0 +1,49 @@
+<UserControl x:Class="MonitorFusion.App.Views.WindowToolsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <StackPanel>
+        <TextBlock Style="{StaticResource PageDescriptionText}"
+                   Text="Extra tools for the windows of other programs. The shortcuts act on the active window and can be changed on the Hotkeys page." />
+
+        <TextBlock Style="{StaticResource SectionHeaderText}" Text="Automatic" />
+
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon SquareHint24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Frame the active window" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Text="A thin accent-coloured frame shows which window has the keyboard. Handy on a very wide screen." Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch x:Name="HighlightSwitch" OnContent="On" OffContent="Off"
+                             Checked="Setting_Changed" Unchecked="Setting_Changed" />
+        </ui:CardControl>
+
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon ResizeLarge24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Show size while moving and resizing" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Text="The window's size and position in pixels, in the middle of the window" Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch x:Name="ReadoutSwitch" OnContent="On" OffContent="Off"
+                             Checked="Setting_Changed" Unchecked="Setting_Changed" />
+        </ui:CardControl>
+
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon WindowNew24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Open dialogs on their window's monitor" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Text="Save, open and settings dialogs that pop up on another monitor are moved onto the window they belong to" Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch x:Name="DialogsSwitch" OnContent="On" OffContent="Off"
+                             Checked="Setting_Changed" Unchecked="Setting_Changed" />
+        </ui:CardControl>
+
+        <TextBlock Style="{StaticResource SectionHeaderText}" Text="Shortcuts for the active window" />
+        <StackPanel x:Name="ShortcutPanel" />
+        <TextBlock Style="{StaticResource SecondaryText}" Margin="2,12,0,0"
+                   Text="When MonitorFusion exits, hidden windows come back and see-through or rolled-up windows return to normal. A mirror shows nothing while its window is minimized." />
+    </StackPanel>
+</UserControl>

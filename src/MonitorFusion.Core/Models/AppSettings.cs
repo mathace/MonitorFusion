@@ -36,6 +36,9 @@ public class AppSettings
     /// <summary>Monitors split into parts that maximized windows fill like separate screens.</summary>
     public MonitorSplitSettings Split { get; set; } = new();
 
+    /// <summary>Active-window frame, move/size readout, dialogs on their parent's monitor.</summary>
+    public WindowToolsSettings WindowTools { get; set; } = new();
+
     /// <summary>How the cursor moves between monitors.</summary>
     public MouseSettings Mouse { get; set; } = new();
 
@@ -65,6 +68,21 @@ public class DisplayRestoreSettings
     /// restored. Monitors can connect and disconnect several times while waking.
     /// </summary>
     public int SettleDelayMs { get; set; } = 2500;
+}
+
+public class WindowToolsSettings
+{
+    /// <summary>Draw a frame in the accent colour around the active window.</summary>
+    public bool HighlightActiveWindow { get; set; }
+
+    /// <summary>Frame thickness in DIPs.</summary>
+    public int HighlightThickness { get; set; } = 3;
+
+    /// <summary>Show the size and position while a window is being moved or resized.</summary>
+    public bool ShowMoveSizeReadout { get; set; }
+
+    /// <summary>Move dialogs that open on another monitor onto their parent window.</summary>
+    public bool DialogsFollowParent { get; set; } = true;
 }
 
 public class MouseSettings
@@ -230,6 +248,12 @@ public class HotkeySettings
         new() { Action = "MoveToZoneDown",  Key = "Down",  Modifiers = "Ctrl+Alt+Win" },
         new() { Action = "ToggleCursorLock", Key = "L", Modifiers = "Ctrl+Alt+Win" },
         new() { Action = "NextAudioOutput", Key = "A", Modifiers = "Ctrl+Alt+Win" },
+        // Window tools
+        new() { Action = "ToggleAlwaysOnTop", Key = "T", Modifiers = "Ctrl+Alt+Win" },
+        new() { Action = "CycleTransparency", Key = "O", Modifiers = "Ctrl+Alt+Win" },
+        new() { Action = "MinimizeToTray", Key = "H", Modifiers = "Ctrl+Alt+Win" },
+        new() { Action = "ToggleRollUp", Key = "R", Modifiers = "Ctrl+Alt+Win" },
+        new() { Action = "MirrorWindow", Key = "M", Modifiers = "Ctrl+Alt+Win" },
     };
 }
 

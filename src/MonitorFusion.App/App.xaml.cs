@@ -35,6 +35,8 @@ public partial class App : Application
     public static CursorService CursorService { get; private set; } = null!;
     internal static MarginService MarginService { get; private set; } = null!;
     internal static DesktopIconWatcher DesktopIconWatcher { get; private set; } = null!;
+    internal static TrayHideService TrayHideService { get; private set; } = null!;
+    internal static WindowWatcher WindowWatcher { get; private set; } = null!;
 
     // Shared log directory used by crash handlers (created on first use)
     private static string LogDir =>
@@ -69,6 +71,7 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (s, args) =>
         {
             WriteCrashLog("crash_fatal.log", args.ExceptionObject?.ToString() ?? "Unknown error");
+            TrayHideService?.EmergencyShowAll();   // never leave windows hidden
         };
 
         // Ensure only one instance runs
@@ -115,6 +118,8 @@ public partial class App : Application
         CursorService = new CursorService(MonitorService);
         MarginService = new MarginService(MonitorService, SettingsService);
         DesktopIconWatcher = new DesktopIconWatcher(MonitorService, SettingsService);
+        TrayHideService = new TrayHideService();
+        WindowWatcher = new WindowWatcher(MonitorService);
         MonitorProfileService.ProfileApplied += ApplyProfileLinks;
 
         // Load settings
@@ -153,6 +158,7 @@ public partial class App : Application
         SplitService.Start();
         CursorService.Configure(settings.Mouse);
         DesktopIconWatcher.Start();
+        WindowWatcher.Configure(settings.WindowTools);
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(() =>
         {
             MarginService.Apply();
@@ -237,6 +243,9 @@ public partial class App : Application
         CursorService?.Dispose();
         MarginService?.Dispose();
         DesktopIconWatcher?.Dispose();
+        WindowWatcher?.Dispose();
+        TrayHideService?.Dispose();   // hidden windows come back
+        WindowTools.RestoreAll();     // no window stays see-through or rolled up
         _activateEvent?.Dispose();
         if (_ownsMutex) _singleInstanceMutex?.ReleaseMutex();
         _singleInstanceMutex?.Dispose();

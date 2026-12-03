@@ -153,6 +153,11 @@ public class HotkeyViewModel
         "MoveToZoneDown" => "Move window to the zone below",
         "ToggleCursorLock" => "Lock the mouse inside the active window, or release it",
         "NextAudioOutput" => "Switch to the next sound output",
+        "ToggleAlwaysOnTop" => "Keep the active window on top, or stop",
+        "CycleTransparency" => "Make the active window see-through (steps through 85, 70, 55 and 100 %)",
+        "MinimizeToTray" => "Hide the active window into the notification area",
+        "ToggleRollUp" => "Roll the active window up to its title bar, or unroll it",
+        "MirrorWindow" => "Open a live mirror of the active window",
         _ => Binding.Action
     };
 
