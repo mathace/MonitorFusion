@@ -1,0 +1,27 @@
+<UserControl x:Class="MonitorFusion.App.Views.SplitSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <StackPanel>
+        <TextBlock Style="{StaticResource PageDescriptionText}"
+                   Text="Divide a monitor into parts that act like separate screens. A window you maximize fills only the part it is in; maximize it again to put it back where it was." />
+
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon SplitVertical24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Maximize into parts" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Text="Hold Shift while maximizing to fill the whole monitor" Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch x:Name="EnabledSwitch" OnContent="On" OffContent="Off"
+                             Checked="Enabled_Changed" Unchecked="Enabled_Changed" />
+        </ui:CardControl>
+
+        <TextBlock Style="{StaticResource SectionHeaderText}" Text="Monitors" />
+        <StackPanel x:Name="MonitorPanel" Style="{StaticResource DependentSettings}"
+                    IsEnabled="{Binding ElementName=EnabledSwitch, Path=IsChecked}" />
+
+        <TextBlock Style="{StaticResource SecondaryText}" Margin="2,12,0,0"
+                   Text="Windows that are already maximized keep their size until you maximize them again. Borderless games and full-screen video always cover the whole monitor. On a monitor without zones, Ctrl+Alt+Win+arrows move the active window from part to part." />
+    </StackPanel>
+</UserControl>
