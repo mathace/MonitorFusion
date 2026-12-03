@@ -29,10 +29,14 @@ Download **MonitorFusion-Setup-x.y.z.exe** from the [latest release](https://git
 |---------|--------------|
 | **Zones** | Split each monitor into zones (templates for 32:9 included). Drag a window over a zone to snap it in; hold **Ctrl** while dragging to cover several zones; adjustable space between windows. |
 | **Split monitors** | Divide a monitor into parts (e.g. 1 : 2 : 1) that act like separate screens: a maximized window fills only its part. Maximize again to put it back; hold **Shift** to fill the whole monitor. |
+| **Monitor margins** | Keep space free along any monitor edge, like the taskbar does: maximized windows, zones and parts stay clear of it. |
+| **Mouse between monitors** | The pointer never sticks where a shorter monitor ends (or monitors of different heights are matched proportionally). Optional wrap-around at the desktop ends, and **Ctrl+Alt+Win+L** locks the pointer inside the active window. |
+| **Desktop icons** | Keeps desktop icons in place: the arrangement of each display setup is remembered and put back after a resolution change. Arrangements can also be saved by name. |
+| **Sound output** | Switch the default sound output from the tray or with **Ctrl+Alt+Win+A**. |
 | **Zone hotkeys** | **Ctrl+Alt+Win+arrows** move the active window to the neighbouring zone, across monitors. |
 | **Window restore after a monitor reconnects** | Remembers where windows are. When a monitor sleeps or is unplugged and Windows moves its windows away, they go back as soon as it returns. |
 | **Quick resolution switching** | Tray icon → Display: switch a monitor's mode (e.g. 7680 × 2160 ↔ 5120 × 1440) with a 15-second "keep these settings?" safety revert. |
-| **Display profiles** | Save and restore resolution, refresh rate, orientation and arrangement of every display. |
+| **Display profiles** | Save and restore resolution, refresh rate, orientation and arrangement of every display, optionally together with a sound output, wallpaper profile and desktop icon arrangement. |
 | **Magnetic snapping** | Windows stick to monitor edges, the taskbar and neighbouring windows. |
 | **Window layouts** | Save all window positions and restore them from the tray or with a hotkey. |
 | **Per-monitor wallpapers** | A different picture per monitor, adjustments (brightness, blur, …) and rotation. |
@@ -52,6 +56,8 @@ Everything follows the Windows light/dark theme and accent colour, and works cor
 | Save / restore window positions | Ctrl+Win+F5 / F6 |
 | Next wallpaper | Ctrl+Win+W |
 | Focus mode on/off | Ctrl+Win+Z |
+| Lock the mouse inside the active window / release it | Ctrl+Alt+Win+L |
+| Next sound output | Ctrl+Alt+Win+A |
 
 All shortcuts can be changed or turned off on the Hotkeys page.
 
@@ -91,6 +97,10 @@ MonitorFusion.App    — WPF application (WPF-UI Fluent controls), tray icon, ov
 | `WindowPlacementHelper` | Places windows by their visible frame (DWM), across DPI changes |
 | `ZoneService` / `ZoneNavigator` / `ZoneSpan` / `ZoneGap` | Zone snapping, keyboard navigation, multi-zone spans, spacing |
 | `SplitMaximizeService` | Maximized windows fill one part of a split monitor |
+| `MarginService` | Monitor margins, registered as desktop toolbars so Windows shrinks the work area |
+| `CursorService` / `CursorRouter` | Pointer crossing between monitors (low-level mouse hook), wrap-around, cursor lock |
+| `DesktopIconService` / `DesktopIconWatcher` | Desktop icon positions through the shell view; per-display-setup restore |
+| `AudioDeviceService` | Sound outputs (Core Audio) and switching the default output |
 | `DisplayRestoreService` / `WindowLayoutSnapshotter` | Window restore after a monitor reconnects |
 | `MonitorProfileService` / `DisplayModeChoices` | Display profiles and quick resolution switching |
 | `WallpaperService` / `WicImageProcessor` | Per-monitor wallpapers and image adjustments (Windows Imaging Component) |

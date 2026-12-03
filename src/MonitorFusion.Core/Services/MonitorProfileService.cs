@@ -63,6 +63,9 @@ public class MonitorProfileService
     /// Applies a saved MonitorProfile using Windows display APIs.
     /// Returns (true, "") on success or (false, user-friendly message) on failure.
     /// </summary>
+    /// <summary>Raised after a profile's display settings were applied, so linked settings can follow.</summary>
+    public event Action<MonitorProfile>? ProfileApplied;
+
     public (bool Success, string Message) ApplyProfile(string profileName)
     {
         var settings = _settingsService.Load();
@@ -128,6 +131,7 @@ public class MonitorProfileService
 
             settings.ActiveMonitorProfile = profileName;
             _settingsService.Save(settings);
+            ProfileApplied?.Invoke(profile);
         }
 
         return allSuccessful ? (true, string.Empty) : (false, errorMessage);

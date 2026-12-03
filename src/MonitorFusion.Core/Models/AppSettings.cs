@@ -36,6 +36,15 @@ public class AppSettings
     /// <summary>Monitors split into parts that maximized windows fill like separate screens.</summary>
     public MonitorSplitSettings Split { get; set; } = new();
 
+    /// <summary>How the cursor moves between monitors.</summary>
+    public MouseSettings Mouse { get; set; } = new();
+
+    /// <summary>Space kept free along monitor edges, keyed by <see cref="MonitorKey.For"/>.</summary>
+    public Dictionary<string, MonitorMargins> MonitorMargins { get; set; } = new();
+
+    /// <summary>Desktop icon arrangements: saved by name and remembered per display setup.</summary>
+    public DesktopIconSettings DesktopIcons { get; set; } = new();
+
     /// <summary>Put windows back after a monitor sleeps/wakes or is replugged.</summary>
     public DisplayRestoreSettings DisplayRestore { get; set; } = new();
 }
@@ -56,6 +65,62 @@ public class DisplayRestoreSettings
     /// restored. Monitors can connect and disconnect several times while waking.
     /// </summary>
     public int SettleDelayMs { get; set; } = 2500;
+}
+
+public class MouseSettings
+{
+    /// <summary>
+    /// What happens where neighbouring monitors' edges do not line up (e.g. a tall monitor next
+    /// to a shorter one). Jump: no sticking, the cursor goes to the nearest point across.
+    /// </summary>
+    public Services.EdgeCrossingMode EdgeCrossing { get; set; } = Services.EdgeCrossingMode.Jump;
+
+    /// <summary>Leaving the left or right end of the desktop comes back in on the other side.</summary>
+    public bool WrapHorizontal { get; set; }
+
+    /// <summary>Leaving the top or bottom of the desktop comes back in on the other side.</summary>
+    public bool WrapVertical { get; set; }
+}
+
+/// <summary>Space kept free along a monitor's edges, in physical pixels. Windows treats it like a taskbar: maximized windows, zones and split parts stay clear of it.</summary>
+public class MonitorMargins
+{
+    public int Left { get; set; }
+    public int Top { get; set; }
+    public int Right { get; set; }
+    public int Bottom { get; set; }
+
+    public bool IsEmpty => Left <= 0 && Top <= 0 && Right <= 0 && Bottom <= 0;
+}
+
+public class DesktopIconSettings
+{
+    /// <summary>
+    /// Remember the icon arrangement of every display setup and put it back when that setup
+    /// returns (Windows shuffles the icons after a resolution change).
+    /// </summary>
+    public bool AutoRestore { get; set; } = true;
+
+    /// <summary>Arrangements saved by the user.</summary>
+    public List<DesktopIconLayout> Saved { get; set; } = new();
+
+    /// <summary>The last arrangement seen for each display setup (see WindowLayoutSnapshotter.TopologyOf).</summary>
+    public Dictionary<string, DesktopIconLayout> PerDisplaySetup { get; set; } = new();
+}
+
+public class DesktopIconLayout
+{
+    public string Name { get; set; } = string.Empty;
+    public DateTime SavedAt { get; set; } = DateTime.Now;
+    public List<DesktopIconPosition> Icons { get; set; } = new();
+}
+
+public class DesktopIconPosition
+{
+    /// <summary>Parsing name of the item (file path, or ::{CLSID} for items such as the Recycle Bin).</summary>
+    public string Name { get; set; } = string.Empty;
+    public int X { get; set; }
+    public int Y { get; set; }
 }
 
 public class GeneralSettings
@@ -163,6 +228,8 @@ public class HotkeySettings
         new() { Action = "MoveToZoneRight", Key = "Right", Modifiers = "Ctrl+Alt+Win" },
         new() { Action = "MoveToZoneUp",    Key = "Up",    Modifiers = "Ctrl+Alt+Win" },
         new() { Action = "MoveToZoneDown",  Key = "Down",  Modifiers = "Ctrl+Alt+Win" },
+        new() { Action = "ToggleCursorLock", Key = "L", Modifiers = "Ctrl+Alt+Win" },
+        new() { Action = "NextAudioOutput", Key = "A", Modifiers = "Ctrl+Alt+Win" },
     };
 }
 

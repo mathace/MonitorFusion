@@ -151,6 +151,8 @@ public class HotkeyViewModel
         "MoveToZoneRight" => "Move window to the zone on the right",
         "MoveToZoneUp" => "Move window to the zone above",
         "MoveToZoneDown" => "Move window to the zone below",
+        "ToggleCursorLock" => "Lock the mouse inside the active window, or release it",
+        "NextAudioOutput" => "Switch to the next sound output",
         _ => Binding.Action
     };
 

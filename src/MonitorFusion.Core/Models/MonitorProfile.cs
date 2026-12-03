@@ -17,6 +17,15 @@ public class MonitorProfile
 
     /// <summary>Optional: linked window position profile</summary>
     public string? LinkedWindowProfile { get; set; }
+
+    /// <summary>Optional: sound output made the default when the profile is applied (Core Audio endpoint id).</summary>
+    public string? LinkedAudioDeviceId { get; set; }
+
+    /// <summary>Name of <see cref="LinkedAudioDeviceId"/>, to find the output again if its id changes.</summary>
+    public string? LinkedAudioDeviceName { get; set; }
+
+    /// <summary>Optional: saved desktop icon arrangement put back once the displays have settled.</summary>
+    public string? LinkedIconLayout { get; set; }
 }
 
 public class MonitorDisplayConfig
