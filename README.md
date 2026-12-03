@@ -49,7 +49,8 @@ Download **MonitorFusion-Setup-x.y.z.exe** from the [latest release](https://git
 | **Window layouts** | Save all window positions and restore them from the tray or with a hotkey. |
 | **Per-monitor wallpapers** | A different picture per monitor: a file, a solid colour, a gradient, Bing's picture of the day or a picture from a web address; adjustments (brightness, blur, …), rotation, system information on the desktop, and the lock screen picture. |
 | **Screen saver per monitor** | A clock, black, a picture slideshow or the dimmed desktop, chosen per monitor; not during full-screen programs; can lock the PC when it ends. |
-| **Taskbar and focus mode** | A taskbar on monitors without one; dim the monitors you are not using, or always the chosen ones, in any colour. |
+| **Taskbar on other monitors** | Buttons for the windows on that monitor (grouped by program, with live previews and a right-click menu), pinned programs, Start button, clock and a show-desktop strip for that monitor only; can hide itself. |
+| **Focus mode** | Dim the monitors you are not using, or always the chosen ones, in any colour. |
 
 Everything follows the Windows light/dark theme and accent colour, and works correctly when monitors use different scaling.
 

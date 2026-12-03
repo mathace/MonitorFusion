@@ -33,6 +33,13 @@ public partial class TaskbarSettingsView : UserControl
         EnabledCheck.IsChecked = _settings.Enabled;
         ShowAllMonitorsCheck.IsChecked = _settings.ShowOnAllMonitors;
         ShowClockCheck.IsChecked = _settings.ShowClock;
+        OnlyThisMonitorCheck.IsChecked = _settings.ShowOnlyCurrentMonitorWindows;
+        GroupCheck.IsChecked = _settings.GroupButtons;
+        IconsOnlyCheck.IsChecked = _settings.IconsOnly;
+        PreviewsCheck.IsChecked = _settings.ShowPreviews;
+        StartButtonCheck.IsChecked = _settings.ShowStartButton;
+        ShowDesktopCheck.IsChecked = _settings.ShowDesktopButton;
+        AutoHideCheck.IsChecked = _settings.AutoHide;
         HeightSlider.Value = _settings.Height;
 
         foreach (ComboBoxItem item in PositionCombo.Items)
@@ -71,6 +78,13 @@ public partial class TaskbarSettingsView : UserControl
         _settings.Enabled = EnabledCheck.IsChecked == true;
         _settings.ShowOnAllMonitors = ShowAllMonitorsCheck.IsChecked == true;
         _settings.ShowClock = ShowClockCheck.IsChecked == true;
+        _settings.ShowOnlyCurrentMonitorWindows = OnlyThisMonitorCheck.IsChecked == true;
+        _settings.GroupButtons = GroupCheck.IsChecked == true;
+        _settings.IconsOnly = IconsOnlyCheck.IsChecked == true;
+        _settings.ShowPreviews = PreviewsCheck.IsChecked == true;
+        _settings.ShowStartButton = StartButtonCheck.IsChecked == true;
+        _settings.ShowDesktopButton = ShowDesktopCheck.IsChecked == true;
+        _settings.AutoHide = AutoHideCheck.IsChecked == true;
         _settings.Height = (int)HeightSlider.Value;
 
         if (PositionCombo.SelectedItem is ComboBoxItem item)
@@ -84,6 +98,7 @@ public partial class TaskbarSettingsView : UserControl
         UpdateSettingsFromUI();
 
         var appSettings = App.SettingsService.Load();
+        _settings.Pinned = appSettings.Taskbar.Pinned;   // pins are changed on the taskbars themselves
         appSettings.Taskbar = _settings;
         App.SettingsService.Save(appSettings);
         

@@ -4,7 +4,7 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <StackPanel>
         <TextBlock Style="{StaticResource PageDescriptionText}"
-                   Text="Adds a taskbar to monitors that do not have one. It reserves screen space like the Windows taskbar, so maximized windows stay clear of it." />
+                   Text="A taskbar on monitors that do not have one, listing the windows on that monitor. If Windows already shows its taskbar on every monitor, turn that off in Windows Settings › Personalisation › Taskbar › Taskbar behaviours. Icons next to the clock (the system tray) are not shown." />
 
         <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon TableBottomRow24}">
             <ui:CardControl.Header>
@@ -36,6 +36,75 @@
                     <TextBlock Text="Show clock" Style="{StaticResource BodyTextBlockStyle}" />
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch x:Name="ShowClockCheck" OnContent="On" OffContent="Off"
+                                 Checked="Setting_Changed" Unchecked="Setting_Changed" />
+            </ui:CardControl>
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon Desktop24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Text="Only this monitor's windows" Style="{StaticResource BodyTextBlockStyle}" />
+                        <TextBlock Text="Each taskbar lists the windows on its own monitor" Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="OnlyThisMonitorCheck" OnContent="On" OffContent="Off"
+                                 Checked="Setting_Changed" Unchecked="Setting_Changed" />
+            </ui:CardControl>
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon Stack24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Text="Group windows of the same program" Style="{StaticResource BodyTextBlockStyle}" />
+                        <TextBlock Text="One button per program; pinned programs come first" Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="GroupCheck" OnContent="On" OffContent="Off"
+                                 Checked="Setting_Changed" Unchecked="Setting_Changed" />
+            </ui:CardControl>
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon TextNumberFormat24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Text="Icons only" Style="{StaticResource BodyTextBlockStyle}" />
+                        <TextBlock Text="No window titles on the buttons" Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="IconsOnlyCheck" OnContent="On" OffContent="Off"
+                                 Checked="Setting_Changed" Unchecked="Setting_Changed" />
+            </ui:CardControl>
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon Eye24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Text="Previews" Style="{StaticResource BodyTextBlockStyle}" />
+                        <TextBlock Text="Live pictures of the windows when the pointer rests on a button" Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="PreviewsCheck" OnContent="On" OffContent="Off"
+                                 Checked="Setting_Changed" Unchecked="Setting_Changed" />
+            </ui:CardControl>
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon Grid24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Text="Start button" Style="{StaticResource BodyTextBlockStyle}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="StartButtonCheck" OnContent="On" OffContent="Off"
+                                 Checked="Setting_Changed" Unchecked="Setting_Changed" />
+            </ui:CardControl>
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon DesktopArrowRight24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Text="Show desktop strip" Style="{StaticResource BodyTextBlockStyle}" />
+                        <TextBlock Text="A narrow strip at the end minimizes, and brings back, the windows on that monitor" Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="ShowDesktopCheck" OnContent="On" OffContent="Off"
+                                 Checked="Setting_Changed" Unchecked="Setting_Changed" />
+            </ui:CardControl>
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon ArrowAutofitDown24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Text="Hide automatically" Style="{StaticResource BodyTextBlockStyle}" />
+                        <TextBlock Text="The bar slides away and comes back when the pointer touches the edge" Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="AutoHideCheck" OnContent="On" OffContent="Off"
                                  Checked="Setting_Changed" Unchecked="Setting_Changed" />
             </ui:CardControl>
 
