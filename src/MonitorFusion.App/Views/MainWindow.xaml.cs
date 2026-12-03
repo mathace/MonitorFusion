@@ -53,6 +53,7 @@ public partial class MainWindow : FluentWindow
     public MainWindow()
     {
         InitializeComponent();
+        TrayIcon.CreateNow();   // the window starts hidden, the tray icon must not wait for it
         MainNav.ItemsSource = MainPages.Select(CreateNavItem).ToList();
         FooterNav.ItemsSource = FooterPages.Select(CreateNavItem).ToList();
         RefreshWindowLayoutsMenu();
@@ -259,7 +260,7 @@ public partial class MainWindow : FluentWindow
         TrayIcon.ShowBalloonTip(
             Loc.T("Focus Mode"),
             settings.Fading.Enabled ? Loc.T("Focus Mode is now ON") : Loc.T("Focus Mode is now OFF"),
-            Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
+            BalloonIcon.Info);
     }
 
     private void Exit_Click(object sender, RoutedEventArgs e)
@@ -290,7 +291,7 @@ public partial class MainWindow : FluentWindow
         TrayIcon.ShowBalloonTip(
             Loc.T("Positions Saved"),
             Loc.F("Saved the geometry of {0} active windows.", profile.Windows.Count),
-            Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
+            BalloonIcon.Info);
     }
 
     private void SavePositionsAs_Click(object? sender, RoutedEventArgs e)
@@ -317,7 +318,7 @@ public partial class MainWindow : FluentWindow
             TrayIcon.ShowBalloonTip(
                 Loc.T("Layout Saved"),
                 Loc.F("Saved {0} windows to '{1}'.", profile.Windows.Count, name),
-                Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
+                BalloonIcon.Info);
         }
     }
 
@@ -360,12 +361,12 @@ public partial class MainWindow : FluentWindow
         if (AvailableUpdate is not { } update) return;
         Notify(Loc.T("Updating MonitorFusion"), Loc.F("Downloading version {0}…", update.Version));
         try { await UpdateService.InstallAsync(update); }
-        catch (Exception ex) { TrayIcon.ShowBalloonTip(Loc.T("Update failed"), ex.Message, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning); }
+        catch (Exception ex) { TrayIcon.ShowBalloonTip(Loc.T("Update failed"), ex.Message, BalloonIcon.Warning); }
     }
 
     private void ReportMonitorChange(string title, (bool Ok, string Message) result)
         => TrayIcon.ShowBalloonTip(title, result.Message,
-            result.Ok ? Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info : Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
+            result.Ok ? BalloonIcon.Info : BalloonIcon.Warning);
 
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT p);
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] private struct POINT { public int X, Y; }
@@ -402,7 +403,7 @@ public partial class MainWindow : FluentWindow
         => App.TriggerService.Notification += (title, message) => Dispatcher.BeginInvoke(() => Notify(title, message));
 
     private void Notify(string title, string message)
-        => TrayIcon.ShowBalloonTip(title, message, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
+        => TrayIcon.ShowBalloonTip(title, message, BalloonIcon.Info);
 
     private void ToggleCursorLock()
     {
@@ -410,7 +411,7 @@ public partial class MainWindow : FluentWindow
         TrayIcon.ShowBalloonTip(Loc.T("Mouse"),
             locked ? Loc.T("The mouse is locked inside the active window. Press the shortcut again to release it.")
                    : Loc.T("The mouse can leave the window again."),
-            Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
+            BalloonIcon.Info);
     }
 
     /// <summary>Makes the next sound output (alphabetically, wrapping round) the default.</summary>
@@ -421,7 +422,7 @@ public partial class MainWindow : FluentWindow
         int current = outputs.FindIndex(o => o.IsDefault);
         var next = outputs[(current + 1) % outputs.Count];
         if (AudioDeviceService.SetDefaultOutput(next.Id))
-            TrayIcon.ShowBalloonTip(Loc.T("Sound output"), next.Name, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
+            TrayIcon.ShowBalloonTip(Loc.T("Sound output"), next.Name, BalloonIcon.Info);
     }
 
     private void RefreshAudioMenu()
@@ -456,7 +457,7 @@ public partial class MainWindow : FluentWindow
                 var result = DesktopIconService.Restore(l);
                 if (result.AutoArrange)
                     TrayIcon.ShowBalloonTip(Loc.T("Desktop icons"), Loc.T("Turn off “Auto arrange icons” (right-click the desktop › View) so icons can be placed."),
-                        Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
+                        BalloonIcon.Warning);
             };
             DesktopIconsMenu.Items.Add(item);
         }
@@ -548,7 +549,7 @@ public partial class MainWindow : FluentWindow
                 item.Click += (_, _) =>
                 {
                     var (ok, msg) = App.MonitorProfileService.ApplyProfile(name);
-                    if (!ok) TrayIcon.ShowBalloonTip(Loc.T("Display profile"), msg, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
+                    if (!ok) TrayIcon.ShowBalloonTip(Loc.T("Display profile"), msg, BalloonIcon.Warning);
                 };
                 DisplayMenu.Items.Add(item);
             }
@@ -575,7 +576,7 @@ public partial class MainWindow : FluentWindow
         var (ok, msg) = App.MonitorProfileService.ChangeResolution(target, choice.Width, choice.Height, choice.RefreshRate, monitors);
         if (!ok)
         {
-            TrayIcon.ShowBalloonTip(Loc.T("Resolution"), msg, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
+            TrayIcon.ShowBalloonTip(Loc.T("Resolution"), msg, BalloonIcon.Warning);
             return;
         }
 
@@ -614,7 +615,7 @@ public partial class MainWindow : FluentWindow
                 TrayIcon.ShowBalloonTip(
                     Loc.T("Restoring Layout..."),
                     Loc.F("Applying '{0}'.", profile.Name),
-                    Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
+                    BalloonIcon.Info);
                     
                 await App.WindowService.RestorePositionsAsync(profile);
             };
@@ -632,7 +633,7 @@ public partial class MainWindow : FluentWindow
             TrayIcon.ShowBalloonTip(
                 Loc.T("Restoring Positions..."),
                 Loc.T("Moving apps and launching missing executables."),
-                Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
+                BalloonIcon.Info);
 
             await App.WindowService.RestorePositionsAsync(profile);
         }

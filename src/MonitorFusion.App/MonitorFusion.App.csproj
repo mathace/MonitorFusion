@@ -14,6 +14,9 @@
     <Description>Multi-Monitor Management Made Easy</Description>
     <Company>MonitorFusion contributors</Company>
     <Product>MonitorFusion</Product>
+    <Copyright>MonitorFusion contributors, MIT license</Copyright>
+    <!-- Product version without the commit hash, so every signed file reports the same version -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Version>1.2.0</Version>
   </PropertyGroup>
 
@@ -27,9 +30,9 @@
 
   <ItemGroup>
     <!-- System tray icon support for WPF -->
-    <PackageReference Include="Hardcodet.NotifyIcon.Wpf" Version="1.1.0" />
     <!-- Modern UI components (optional, for nice-looking settings) -->
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
+    <PackageReference Include="H.NotifyIcon.Wpf" Version="2.3.2" />
     <!-- Windows 11 Fluent controls, theming and Mica (MIT) -->
     <PackageReference Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>

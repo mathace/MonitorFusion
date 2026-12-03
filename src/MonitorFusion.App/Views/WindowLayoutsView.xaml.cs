@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Linq;
 using MonitorFusion.Core;
+using MonitorFusion.App.Services;
 
 namespace MonitorFusion.App.Views;
 
@@ -61,7 +62,7 @@ public partial class WindowLayoutsView : UserControl
                     mainWindow.TrayIcon.ShowBalloonTip(
                         Loc.T("Restoring Layout..."),
                         Loc.F("Applying '{0}'.", profile.Name),
-                        Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
+                        BalloonIcon.Info);
                 }
 
                 await App.WindowService.RestorePositionsAsync(profile);
