@@ -355,6 +355,20 @@ public class TaskbarSettings
     public int Height { get; set; } = 48;
     public bool ShowOnlyCurrentMonitorWindows { get; set; } = true;
     public bool GroupButtons { get; set; } = true;
+
+    /// <summary>Window buttons show only the icon, not the title.</summary>
+    public bool IconsOnly { get; set; }
+
+    public bool ShowStartButton { get; set; } = true;
+
+    /// <summary>A narrow button at the end that minimizes (and brings back) every window on that monitor.</summary>
+    public bool ShowDesktopButton { get; set; } = true;
+
+    /// <summary>Live window previews when the mouse rests on a button.</summary>
+    public bool ShowPreviews { get; set; } = true;
+
+    /// <summary>Programs pinned to MonitorFusion's taskbars (full paths of .exe files).</summary>
+    public List<string> Pinned { get; set; } = new();
 }
 
 public class FadingSettings
