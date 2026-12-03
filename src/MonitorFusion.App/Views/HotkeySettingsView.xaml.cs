@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Models;
 
 namespace MonitorFusion.App.Views;
@@ -50,7 +51,7 @@ public partial class HotkeySettingsView : UserControl
 
     private void ListeningBox_GotFocus(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrEmpty(ListeningBox.Text)) ListeningBox.Text = "Listening…";
+        if (string.IsNullOrEmpty(ListeningBox.Text)) ListeningBox.Text = Loc.T("Listening…");
     }
 
     private void ListeningBox_LostFocus(object sender, RoutedEventArgs e) { }
@@ -79,7 +80,7 @@ public partial class HotkeySettingsView : UserControl
 
         if (modifierStr.Length == 0)
         {
-            ErrorText.Text = "Add at least one modifier key (Ctrl, Alt, Shift or Win).";
+            ErrorText.Text = Loc.T("Add at least one modifier key (Ctrl, Alt, Shift or Win).");
             ErrorText.Visibility = Visibility.Visible;
             return;
         }
@@ -137,27 +138,27 @@ public class HotkeyViewModel
 
     public string ActionName => Binding.Action switch
     {
-        "MoveWindowNextMonitor" => "Move window to the next monitor",
-        "MoveWindowPrevMonitor" => "Move window to the previous monitor",
-        "MaximizeWindow" => "Maximize window",
-        "MinimizeWindow" => "Minimize window",
-        "SpanWindow" => "Stretch window across all monitors",
-        "CenterWindow" => "Center window on its monitor",
-        "SaveWindowPositions" => "Save window positions",
-        "RestoreWindowPositions" => "Restore window positions",
-        "NextWallpaper" => "Next wallpaper",
-        "ToggleFocusMode" => "Turn focus mode on or off",
-        "MoveToZoneLeft" => "Move window to the zone on the left",
-        "MoveToZoneRight" => "Move window to the zone on the right",
-        "MoveToZoneUp" => "Move window to the zone above",
-        "MoveToZoneDown" => "Move window to the zone below",
-        "ToggleCursorLock" => "Lock the mouse inside the active window, or release it",
-        "NextAudioOutput" => "Switch to the next sound output",
-        "ToggleAlwaysOnTop" => "Keep the active window on top, or stop",
-        "CycleTransparency" => "Make the active window see-through (steps through 85, 70, 55 and 100 %)",
-        "MinimizeToTray" => "Hide the active window into the notification area",
-        "ToggleRollUp" => "Roll the active window up to its title bar, or unroll it",
-        "MirrorWindow" => "Open a live mirror of the active window",
+        "MoveWindowNextMonitor" => Loc.T("Move window to the next monitor"),
+        "MoveWindowPrevMonitor" => Loc.T("Move window to the previous monitor"),
+        "MaximizeWindow" => Loc.T("Maximize window"),
+        "MinimizeWindow" => Loc.T("Minimize window"),
+        "SpanWindow" => Loc.T("Stretch window across all monitors"),
+        "CenterWindow" => Loc.T("Center window on its monitor"),
+        "SaveWindowPositions" => Loc.T("Save window positions"),
+        "RestoreWindowPositions" => Loc.T("Restore window positions"),
+        "NextWallpaper" => Loc.T("Next wallpaper"),
+        "ToggleFocusMode" => Loc.T("Turn focus mode on or off"),
+        "MoveToZoneLeft" => Loc.T("Move window to the zone on the left"),
+        "MoveToZoneRight" => Loc.T("Move window to the zone on the right"),
+        "MoveToZoneUp" => Loc.T("Move window to the zone above"),
+        "MoveToZoneDown" => Loc.T("Move window to the zone below"),
+        "ToggleCursorLock" => Loc.T("Lock the mouse inside the active window, or release it"),
+        "NextAudioOutput" => Loc.T("Switch to the next sound output"),
+        "ToggleAlwaysOnTop" => Loc.T("Keep the active window on top, or stop"),
+        "CycleTransparency" => Loc.T("Make the active window see-through (steps through 85, 70, 55 and 100 %)"),
+        "MinimizeToTray" => Loc.T("Hide the active window into the notification area"),
+        "ToggleRollUp" => Loc.T("Roll the active window up to its title bar, or unroll it"),
+        "MirrorWindow" => Loc.T("Open a live mirror of the active window"),
         _ => Binding.Action
     };
 

@@ -1,4 +1,5 @@
 using System.Windows;
+using MonitorFusion.Core;
 using FluentMessageBox = Wpf.Ui.Controls.MessageBox;
 using FluentMessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 
@@ -14,8 +15,8 @@ internal static class Dialogs
     public static async Task<bool> ConfirmAsync(string title, string message, string confirmText = "OK", string cancelText = "Cancel")
     {
         var box = Create(title, message);
-        box.PrimaryButtonText = confirmText;
-        box.CloseButtonText = cancelText;
+        box.PrimaryButtonText = Loc.T(confirmText);
+        box.CloseButtonText = Loc.T(cancelText);
         return await box.ShowDialogAsync() == FluentMessageBoxResult.Primary;
     }
 
@@ -23,7 +24,7 @@ internal static class Dialogs
     public static async Task ShowAsync(string title, string message, string closeText = "OK")
     {
         var box = Create(title, message);
-        box.CloseButtonText = closeText;
+        box.CloseButtonText = Loc.T(closeText);
         await box.ShowDialogAsync();
     }
 
@@ -31,8 +32,8 @@ internal static class Dialogs
     {
         var box = new FluentMessageBox
         {
-            Title = title,
-            Content = new System.Windows.Controls.TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 420 },
+            Title = Loc.T(title),
+            Content = new System.Windows.Controls.TextBlock { Text = Loc.T(message), TextWrapping = TextWrapping.Wrap, MaxWidth = 420 },
         };
         var owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive)
                     ?? Application.Current?.MainWindow;

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using MonitorFusion.App.Services;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Models;
 
 namespace MonitorFusion.App.Views;
@@ -63,7 +64,7 @@ public partial class MonitorsView : UserControl
             };
             tile.SetResourceReference(Border.BackgroundProperty, "ControlFillColorDefaultBrush");
             tile.SetResourceReference(Border.BorderBrushProperty, m.IsPrimary ? "AccentFillColorDefaultBrush" : "ControlStrokeColorSecondaryBrush");
-            ToolTipService.SetToolTip(tile, $"{m.FriendlyName}{(m.IsPrimary ? " (primary)" : "")}");
+            ToolTipService.SetToolTip(tile, m.IsPrimary ? Loc.F("{0} (primary)", m.FriendlyName) : m.FriendlyName);
 
             Canvas.SetLeft(tile, offX + (m.Bounds.Left - minX) * scale + gap / 2);
             Canvas.SetTop(tile, offY + (m.Bounds.Top - minY) * scale + gap / 2);

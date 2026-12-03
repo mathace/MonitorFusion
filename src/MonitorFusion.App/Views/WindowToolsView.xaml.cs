@@ -1,3 +1,4 @@
+using MonitorFusion.Core;
 using System.Windows;
 using System.Windows.Controls;
 using Wpf.Ui.Controls;
@@ -32,11 +33,11 @@ public partial class WindowToolsView : UserControl
         {
             var binding = all.Hotkeys.Bindings.FirstOrDefault(b => b.Action == action);
             string shortcut = binding != null && binding.Enabled && !string.IsNullOrEmpty(binding.Key)
-                ? $"{binding.Modifiers}+{binding.Key}" : "No shortcut";
+                ? $"{binding.Modifiers}+{binding.Key}" : Loc.T("No shortcut");
 
             var header = new StackPanel();
-            header.Children.Add(new System.Windows.Controls.TextBlock { Text = title, Style = (Style)FindResource("BodyTextBlockStyle") });
-            header.Children.Add(new System.Windows.Controls.TextBlock { Text = description, Style = (Style)FindResource("SecondaryText") });
+            header.Children.Add(new System.Windows.Controls.TextBlock { Text = Loc.T(title), Style = (Style)FindResource("BodyTextBlockStyle") });
+            header.Children.Add(new System.Windows.Controls.TextBlock { Text = Loc.T(description), Style = (Style)FindResource("SecondaryText") });
             ShortcutPanel.Children.Add(new CardControl
             {
                 Margin = (Thickness)FindResource("CardSpacing"),

@@ -8,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Models;
 using MonitorFusion.Core.Services;
 
@@ -173,7 +174,7 @@ internal sealed class ScreenSaverService : IDisposable
             : new List<string>();
         if (pictures.Count == 0)
         {
-            grid.Children.Add(new TextBlock { Text = "No pictures in the chosen folder", Foreground = Brushes.Gray, FontSize = 22,
+            grid.Children.Add(new TextBlock { Text = Loc.T("No pictures in the chosen folder"), Foreground = Brushes.Gray, FontSize = 22,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
             return;
         }

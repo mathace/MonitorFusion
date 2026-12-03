@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Models;
 using Wpf.Ui.Controls;
 
@@ -72,22 +73,22 @@ public partial class TriggersView : UserControl
                 Save(all);
             };
 
-            var edit = new Wpf.Ui.Controls.Button { Content = "Edit", MinWidth = 80 };
+            var edit = new Wpf.Ui.Controls.Button { Content = Loc.T("Edit"), MinWidth = 80 };
             edit.Click += (_, _) => Edit(rule, isNew: false);
             var run = new Wpf.Ui.Controls.Button
             {
                 Appearance = ControlAppearance.Transparent, Icon = new SymbolIcon(SymbolRegular.Play24),
-                ToolTip = "Run now on every matching window", Margin = new Thickness(8, 0, 0, 0),
+                ToolTip = Loc.T("Run now on every matching window"), Margin = new Thickness(8, 0, 0, 0),
             };
             run.Click += async (_, _) => await App.TriggerService.RunNowAsync(rule);
             var delete = new Wpf.Ui.Controls.Button
             {
                 Appearance = ControlAppearance.Transparent, Icon = new SymbolIcon(SymbolRegular.Delete24),
-                ToolTip = "Delete", Margin = new Thickness(4, 0, 0, 0),
+                ToolTip = Loc.T("Delete"), Margin = new Thickness(4, 0, 0, 0),
             };
             delete.Click += async (_, _) =>
             {
-                if (!await Services.Dialogs.ConfirmAsync("Delete trigger", $"“{rule.Name}” will be deleted.", "Delete")) return;
+                if (!await Services.Dialogs.ConfirmAsync("Delete trigger", Loc.F("“{0}” will be deleted.", rule.Name), "Delete")) return;
                 var all = App.SettingsService.Load();
                 all.Triggers.Rules.RemoveAll(x => x.Id == id);
                 Save(all);

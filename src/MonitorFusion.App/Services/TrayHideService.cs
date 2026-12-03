@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using Hardcodet.Wpf.TaskbarNotification;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Services;
 
 namespace MonitorFusion.App.Services;
@@ -39,15 +40,15 @@ internal sealed class TrayHideService : IDisposable
         var icon = new TaskbarIcon
         {
             Icon = IconOf(hwnd),
-            ToolTipText = string.IsNullOrWhiteSpace(title) ? "Hidden window" : Shorten(title),
+            ToolTipText = string.IsNullOrWhiteSpace(title) ? Loc.T("Hidden window") : Shorten(title),
             NoLeftClickDelay = true,
         };
         icon.TrayLeftMouseUp += (_, _) => Show(hwnd);
 
         var menu = new System.Windows.Controls.ContextMenu();
-        var restore = new System.Windows.Controls.MenuItem { Header = "Show window", FontWeight = System.Windows.FontWeights.SemiBold };
+        var restore = new System.Windows.Controls.MenuItem { Header = Loc.T("Show window"), FontWeight = System.Windows.FontWeights.SemiBold };
         restore.Click += (_, _) => Show(hwnd);
-        var showAll = new System.Windows.Controls.MenuItem { Header = "Show all hidden windows" };
+        var showAll = new System.Windows.Controls.MenuItem { Header = Loc.T("Show all hidden windows") };
         showAll.Click += (_, _) => ShowAll();
         menu.Items.Add(restore);
         menu.Items.Add(showAll);

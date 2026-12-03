@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Models;
 
 namespace MonitorFusion.App.Views;
@@ -13,7 +14,7 @@ public partial class SplitSettingsView : UserControl
 {
     private static readonly string[] TemplateNames =
     {
-        "Two halves", "Three equal parts", "Wide centre", "Wide left", "Wide right", "Four equal parts",
+        Loc.T("Two halves"), Loc.T("Three equal parts"), Loc.T("Wide centre"), Loc.T("Wide left"), Loc.T("Wide right"), Loc.T("Four equal parts"),
     };
 
     private bool _loading = true;
@@ -56,7 +57,9 @@ public partial class SplitSettingsView : UserControl
         });
         header.Children.Add(new TextBlock
         {
-            Text = $"{monitor.Width} × {monitor.Height}" + (monitor.IsPrimary ? "  ·  Primary" : ""),
+            Text = monitor.IsPrimary
+                ? Loc.F("{0} × {1}  ·  Primary", monitor.Width, monitor.Height)
+                : $"{monitor.Width} × {monitor.Height}",
             Style = (Style)FindResource("SecondaryText"),
             Margin = new Thickness(0, 2, 0, 0),
         });
@@ -65,14 +68,14 @@ public partial class SplitSettingsView : UserControl
         // Choice of split
         var combo = new ComboBox { MinWidth = 240, VerticalAlignment = VerticalAlignment.Center };
         combo.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding(nameof(EnabledSwitch.IsChecked)) { Source = EnabledSwitch });
-        combo.Items.Add(new ComboBoxItem { Content = "Not split", Tag = null });
+        combo.Items.Add(new ComboBoxItem { Content = Loc.T("Not split"), Tag = null });
         for (int i = 0; i < MonitorSplit.Templates.Count; i++)
             combo.Items.Add(new ComboBoxItem
             {
                 Content = $"{TemplateNames[i]}  ({MonitorSplit.Describe(MonitorSplit.Templates[i])})",
                 Tag = MonitorSplit.Templates[i],
             });
-        var customItem = new ComboBoxItem { Content = "Custom…", Tag = "custom" };
+        var customItem = new ComboBoxItem { Content = Loc.T("Custom…"), Tag = "custom" };
         combo.Items.Add(customItem);
         Grid.SetColumn(combo, 1);
         grid.Children.Add(combo);
@@ -85,7 +88,7 @@ public partial class SplitSettingsView : UserControl
             Style = (Style)FindResource("SecondaryText"),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(12, 0, 0, 0),
-            Text = "Relative widths from left to right, e.g. 1:3:1",
+            Text = Loc.T("Relative widths from left to right, e.g. 1:3:1"),
         };
         customRow.Children.Add(customBox);
         customRow.Children.Add(customHint);
@@ -97,7 +100,7 @@ public partial class SplitSettingsView : UserControl
         var marginRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
         marginRow.Children.Add(new TextBlock
         {
-            Text = "Margins (px)",
+            Text = Loc.T("Margins (px)"),
             Style = (Style)FindResource("SecondaryText"),
             VerticalAlignment = VerticalAlignment.Center,
             Width = 92,
@@ -109,7 +112,7 @@ public partial class SplitSettingsView : UserControl
         {
             marginRow.Children.Add(new TextBlock
             {
-                Text = label,
+                Text = Loc.T(label),
                 Style = (Style)FindResource("SecondaryText"),
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(12, 0, 6, 0),
@@ -147,7 +150,7 @@ public partial class SplitSettingsView : UserControl
                 cell.SetResourceReference(Border.BorderBrushProperty, "AccentFillColorDefaultBrush");
                 var label = new TextBlock
                 {
-                    Text = parts.Count == 1 ? "Whole monitor" : $"{parts[i].Width} px",
+                    Text = parts.Count == 1 ? Loc.T("Whole monitor") : $"{parts[i].Width} px",
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center,
                     Style = (Style)FindResource("SecondaryText"),
@@ -237,8 +240,8 @@ public partial class SplitSettingsView : UserControl
             if (_loading || combo.SelectedItem != customItem) return;
             var parsed = MonitorSplit.Parse(customBox.Text);
             customHint.Text = parsed != null
-                ? "Relative widths from left to right, e.g. 1:3:1"
-                : "Enter 2 to 8 widths separated by colons, e.g. 1:3:1";
+                ? Loc.T("Relative widths from left to right, e.g. 1:3:1")
+                : Loc.T("Enter 2 to 8 widths separated by colons, e.g. 1:3:1");
             if (parsed != null) Save(parsed);
         };
         customBox.KeyDown += (_, e) => { if (e.Key == Key.Enter) Keyboard.ClearFocus(); };

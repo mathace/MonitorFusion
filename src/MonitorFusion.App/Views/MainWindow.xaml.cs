@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using MonitorFusion.App.Services;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Models;
 using MonitorFusion.Core.Services;
 using Wpf.Ui.Appearance;
@@ -66,7 +67,7 @@ public partial class MainWindow : FluentWindow
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(new SymbolIcon { Symbol = page.Icon, FontSize = 18, VerticalAlignment = VerticalAlignment.Center });
-        row.Children.Add(new TextBlock { Text = page.Title, Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = Loc.T(page.Title), Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
         return new ListBoxItem { Content = row, Tag = page };
     }
 
@@ -87,7 +88,7 @@ public partial class MainWindow : FluentWindow
         (list == MainNav ? FooterNav : MainNav).SelectedItem = null;
         _switchingNav = false;
 
-        PageTitle.Text = page.Title;
+        PageTitle.Text = Loc.T(page.Title);
         PageHost.Content = page.Create();
         PageScroller.ScrollToTop();
     }
@@ -160,11 +161,11 @@ public partial class MainWindow : FluentWindow
                         "ToggleFocusMode" => () => ToggleFocusMode_Click(null!, null!),
                         "ToggleCursorLock" => ToggleCursorLock,
                         "NextAudioOutput" => NextAudioOutput,
-                        "ToggleAlwaysOnTop" => () => WithActiveWindow(h => Notify("Always on top", WindowTools.ToggleTopmost(h) ? "On for this window" : "Off for this window")),
+                        "ToggleAlwaysOnTop" => () => WithActiveWindow(h => Notify(Loc.T("Always on top"), WindowTools.ToggleTopmost(h) ? Loc.T("On for this window") : Loc.T("Off for this window"))),
                         "CycleTransparency" => () => WithActiveWindow(h =>
                         {
                             int percent = WindowTools.CycleOpacity(h);
-                            Notify("Transparency", percent < 0 ? "This window cannot be made see-through." : $"{percent} % opaque");
+                            Notify(Loc.T("Transparency"), percent < 0 ? Loc.T("This window cannot be made see-through.") : Loc.F("{0} % opaque", percent));
                         }),
                         "MinimizeToTray" => () => WithActiveWindow(h => App.TrayHideService.Hide(h)),
                         "ToggleRollUp" => () => WithActiveWindow(h => WindowTools.ToggleRollUp(h)),
@@ -256,8 +257,8 @@ public partial class MainWindow : FluentWindow
         App.FadingService.ReloadSettings();
         
         TrayIcon.ShowBalloonTip(
-            "Focus Mode",
-            settings.Fading.Enabled ? "Focus Mode is now ON" : "Focus Mode is now OFF",
+            Loc.T("Focus Mode"),
+            settings.Fading.Enabled ? Loc.T("Focus Mode is now ON") : Loc.T("Focus Mode is now OFF"),
             Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
     }
 
@@ -287,8 +288,8 @@ public partial class MainWindow : FluentWindow
         App.SettingsService.Save(settings);
 
         TrayIcon.ShowBalloonTip(
-            "Positions Saved",
-            $"Saved the geometry of {profile.Windows.Count} active windows.",
+            Loc.T("Positions Saved"),
+            Loc.F("Saved the geometry of {0} active windows.", profile.Windows.Count),
             Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
     }
 
@@ -314,8 +315,8 @@ public partial class MainWindow : FluentWindow
             RefreshWindowLayoutsMenu();
 
             TrayIcon.ShowBalloonTip(
-                "Layout Saved",
-                $"Saved {profile.Windows.Count} windows to '{name}'.",
+                Loc.T("Layout Saved"),
+                Loc.F("Saved {0} windows to '{1}'.", profile.Windows.Count, name),
                 Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
         }
     }
@@ -347,7 +348,7 @@ public partial class MainWindow : FluentWindow
                 App.SettingsService.Save(settings);
                 if (update == null) return;
                 AvailableUpdate = update;
-                Notify("Update available", $"MonitorFusion {update.Version} is out. Install it from the tray menu or Settings.");
+                Notify(Loc.T("Update available"), Loc.F("MonitorFusion {0} is out. Install it from the tray menu or Settings.", update.Version));
             }
             catch { /* offline: try again tomorrow */ }
         };
@@ -357,9 +358,9 @@ public partial class MainWindow : FluentWindow
     private async void InstallUpdateFromTray()
     {
         if (AvailableUpdate is not { } update) return;
-        Notify("Updating MonitorFusion", $"Downloading version {update.Version}…");
+        Notify(Loc.T("Updating MonitorFusion"), Loc.F("Downloading version {0}…", update.Version));
         try { await UpdateService.InstallAsync(update); }
-        catch (Exception ex) { TrayIcon.ShowBalloonTip("Update failed", ex.Message, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning); }
+        catch (Exception ex) { TrayIcon.ShowBalloonTip(Loc.T("Update failed"), ex.Message, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning); }
     }
 
     private void ReportMonitorChange(string title, (bool Ok, string Message) result)
@@ -376,8 +377,8 @@ public partial class MainWindow : FluentWindow
         RefreshDesktopIconsMenu();
         ShowHiddenWindowsItem.Visibility = App.TrayHideService.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateItem.Visibility = AvailableUpdate != null ? Visibility.Visible : Visibility.Collapsed;
-        if (AvailableUpdate != null) UpdateItem.Header = $"Install update {AvailableUpdate.Version}";
-        ShowHiddenWindowsItem.Header = $"Show hidden windows ({App.TrayHideService.Count})";
+        if (AvailableUpdate != null) UpdateItem.Header = Loc.F("Install update {0}", AvailableUpdate.Version);
+        ShowHiddenWindowsItem.Header = Loc.F("Show hidden windows ({0})", App.TrayHideService.Count);
     }
 
     private void ShowHiddenWindows_Click(object sender, RoutedEventArgs e) => App.TrayHideService.ShowAll();
@@ -406,9 +407,9 @@ public partial class MainWindow : FluentWindow
     private void ToggleCursorLock()
     {
         bool locked = App.CursorService.ToggleCursorLock();
-        TrayIcon.ShowBalloonTip("Mouse",
-            locked ? "The mouse is locked inside the active window. Press the shortcut again to release it."
-                   : "The mouse can leave the window again.",
+        TrayIcon.ShowBalloonTip(Loc.T("Mouse"),
+            locked ? Loc.T("The mouse is locked inside the active window. Press the shortcut again to release it.")
+                   : Loc.T("The mouse can leave the window again."),
             Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
     }
 
@@ -420,7 +421,7 @@ public partial class MainWindow : FluentWindow
         int current = outputs.FindIndex(o => o.IsDefault);
         var next = outputs[(current + 1) % outputs.Count];
         if (AudioDeviceService.SetDefaultOutput(next.Id))
-            TrayIcon.ShowBalloonTip("Sound output", next.Name, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
+            TrayIcon.ShowBalloonTip(Loc.T("Sound output"), next.Name, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
     }
 
     private void RefreshAudioMenu()
@@ -435,26 +436,26 @@ public partial class MainWindow : FluentWindow
             AudioMenu.Items.Add(item);
         }
         if (outputs.Count == 0)
-            AudioMenu.Items.Add(new MenuItem { Header = "No sound outputs found", IsEnabled = false });
+            AudioMenu.Items.Add(new MenuItem { Header = Loc.T("No sound outputs found"), IsEnabled = false });
     }
 
     private void RefreshDesktopIconsMenu()
     {
         DesktopIconsMenu.Items.Clear();
-        var save = new MenuItem { Header = "Save arrangement as…" };
+        var save = new MenuItem { Header = Loc.T("Save arrangement as…") };
         save.Click += (_, _) => { Show(); Activate(); Navigate("icons"); };
         DesktopIconsMenu.Items.Add(save);
         var saved = App.SettingsService.Load().DesktopIcons.Saved;
         if (saved.Count > 0) DesktopIconsMenu.Items.Add(new Separator());
         foreach (var layout in saved)
         {
-            var item = new MenuItem { Header = $"Restore “{layout.Name}”" };
+            var item = new MenuItem { Header = Loc.F("Restore “{0}”", layout.Name) };
             var l = layout;
             item.Click += (_, _) =>
             {
                 var result = DesktopIconService.Restore(l);
                 if (result.AutoArrange)
-                    TrayIcon.ShowBalloonTip("Desktop icons", "Turn off “Auto arrange icons” (right-click the desktop › View) so icons can be placed.",
+                    TrayIcon.ShowBalloonTip(Loc.T("Desktop icons"), Loc.T("Turn off “Auto arrange icons” (right-click the desktop › View) so icons can be placed."),
                         Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
             };
             DesktopIconsMenu.Items.Add(item);
@@ -484,11 +485,11 @@ public partial class MainWindow : FluentWindow
 
             sub.Items.Add(new Separator());
             var m = monitor;
-            var primary = new MenuItem { Header = "Make main monitor", IsEnabled = !monitor.IsPrimary };
-            primary.Click += (_, _) => ReportMonitorChange("Main monitor", MonitorPower.MakePrimary(m));
-            var off = new MenuItem { Header = "Turn off", IsEnabled = !monitor.IsPrimary && monitors.Count > 1,
-                                     ToolTip = monitor.IsPrimary ? "Make another monitor the main one first" : null };
-            off.Click += (_, _) => ReportMonitorChange("Monitor", MonitorPower.TurnOff(m));
+            var primary = new MenuItem { Header = Loc.T("Make main monitor"), IsEnabled = !monitor.IsPrimary };
+            primary.Click += (_, _) => ReportMonitorChange(Loc.T("Main monitor"), MonitorPower.MakePrimary(m));
+            var off = new MenuItem { Header = Loc.T("Turn off"), IsEnabled = !monitor.IsPrimary && monitors.Count > 1,
+                                     ToolTip = monitor.IsPrimary ? Loc.T("Make another monitor the main one first") : null };
+            off.Click += (_, _) => ReportMonitorChange(Loc.T("Monitor"), MonitorPower.TurnOff(m));
             sub.Items.Add(primary);
             sub.Items.Add(off);
             DisplayMenu.Items.Add(sub);
@@ -497,13 +498,13 @@ public partial class MainWindow : FluentWindow
         foreach (var turnedOff in App.SettingsService.Load().TurnedOffMonitors)
         {
             var t = turnedOff;
-            var on = new MenuItem { Header = $"Turn on {t.Name}" };
-            on.Click += (_, _) => ReportMonitorChange("Monitor", MonitorPower.TurnOn(t));
+            var on = new MenuItem { Header = Loc.F("Turn on {0}", t.Name) };
+            on.Click += (_, _) => ReportMonitorChange(Loc.T("Monitor"), MonitorPower.TurnOn(t));
             DisplayMenu.Items.Add(on);
         }
 
         // Live mirrors of a monitor, a part of a split monitor, or a dragged-out area
-        var mirror = new MenuItem { Header = "Mirror" };
+        var mirror = new MenuItem { Header = Loc.T("Mirror") };
         var split = App.SettingsService.Load().Split;
         foreach (var monitor in monitors)
         {
@@ -516,21 +517,21 @@ public partial class MainWindow : FluentWindow
             for (int i = 0; i < parts.Count; i++)
             {
                 var part = parts[i];
-                string label = $"{monitor.FriendlyName}, part {i + 1}";
-                var partItem = new MenuItem { Header = "      Part " + (i + 1) };
+                string label = Loc.F("{0}, part {1}", monitor.FriendlyName, i + 1);
+                var partItem = new MenuItem { Header = "      " + Loc.F("Part {0}", i + 1) };
                 partItem.Click += (_, _) => ScreenMirrorWindow.Open(part, label);
                 mirror.Items.Add(partItem);
             }
         }
         mirror.Items.Add(new Separator());
-        var area = new MenuItem { Header = "An area of the screen…" };
+        var area = new MenuItem { Header = Loc.T("An area of the screen…") };
         area.Click += (_, _) =>
         {
             GetCursorPos(out var p);
             var target = App.MonitorService.GetMonitorAt(p.X, p.Y) ?? monitors.First(x => x.IsPrimary);
             var picker = new AreaPickerWindow(target);
             picker.ShowDialog();
-            if (picker.Result is { } r) ScreenMirrorWindow.Open(r, $"{target.FriendlyName} area");
+            if (picker.Result is { } r) ScreenMirrorWindow.Open(r, Loc.F("{0} area", target.FriendlyName));
         };
         mirror.Items.Add(area);
         DisplayMenu.Items.Add(new Separator());
@@ -542,12 +543,12 @@ public partial class MainWindow : FluentWindow
             DisplayMenu.Items.Add(new Separator());
             foreach (var profile in profiles.OrderBy(p => p.Name))
             {
-                var item = new MenuItem { Header = $"Profile: {profile.Name}" };
+                var item = new MenuItem { Header = Loc.F("Profile: {0}", profile.Name) };
                 string name = profile.Name;
                 item.Click += (_, _) =>
                 {
                     var (ok, msg) = App.MonitorProfileService.ApplyProfile(name);
-                    if (!ok) TrayIcon.ShowBalloonTip("Display profile", msg, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
+                    if (!ok) TrayIcon.ShowBalloonTip(Loc.T("Display profile"), msg, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
                 };
                 DisplayMenu.Items.Add(item);
             }
@@ -574,12 +575,12 @@ public partial class MainWindow : FluentWindow
         var (ok, msg) = App.MonitorProfileService.ChangeResolution(target, choice.Width, choice.Height, choice.RefreshRate, monitors);
         if (!ok)
         {
-            TrayIcon.ShowBalloonTip("Resolution", msg, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
+            TrayIcon.ShowBalloonTip(Loc.T("Resolution"), msg, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
             return;
         }
 
         var dialog = new KeepDisplaySettingsDialog(
-            $"{target.FriendlyName} is now {choice.Width} × {choice.Height} at {choice.RefreshRate} Hz.");
+            Loc.F("{0} is now {1} × {2} at {3} Hz.", target.FriendlyName, choice.Width, choice.Height, choice.RefreshRate));
         if (dialog.ShowDialog() == true) return;
 
         // Revert (also when the countdown runs out because the screen went black)
@@ -600,7 +601,7 @@ public partial class MainWindow : FluentWindow
         var settings = App.SettingsService.Load();
         if (settings.WindowProfiles.Count == 0)
         {
-            var emptyItem = new MenuItem { Header = "No saved layouts", IsEnabled = false };
+            var emptyItem = new MenuItem { Header = Loc.T("No saved layouts"), IsEnabled = false };
             WindowLayoutsMenu.Items.Add(emptyItem);
             return;
         }
@@ -611,8 +612,8 @@ public partial class MainWindow : FluentWindow
             item.Click += async (s, args) => 
             {
                 TrayIcon.ShowBalloonTip(
-                    "Restoring Layout...",
-                    $"Applying '{profile.Name}'.",
+                    Loc.T("Restoring Layout..."),
+                    Loc.F("Applying '{0}'.", profile.Name),
                     Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
                     
                 await App.WindowService.RestorePositionsAsync(profile);
@@ -629,8 +630,8 @@ public partial class MainWindow : FluentWindow
         if (profile != null)
         {
             TrayIcon.ShowBalloonTip(
-                "Restoring Positions...",
-                $"Moving apps and launching missing executables.",
+                Loc.T("Restoring Positions..."),
+                Loc.T("Moving apps and launching missing executables."),
                 Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
 
             await App.WindowService.RestorePositionsAsync(profile);

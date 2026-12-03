@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Models;
 using MonitorFusion.Core.Services;
 
@@ -13,12 +14,25 @@ public partial class WallpaperSettingsView : UserControl
     private MonitorInfo? _selectedMonitor;
     private bool _isInitializing = true;
 
+    /// <summary>How a picture can fit the screen, with the names shown in the list.</summary>
+    private static readonly (WallpaperSizing Sizing, string Name)[] Sizings =
+    {
+        (WallpaperSizing.Fill, "Fill"),
+        (WallpaperSizing.Fit, "Fit"),
+        (WallpaperSizing.Stretch, "Stretch"),
+        (WallpaperSizing.Tile, "Tile"),
+        (WallpaperSizing.Center, "Center"),
+        (WallpaperSizing.Span, "Span"),
+        (WallpaperSizing.CropToFill, "Crop to fill"),
+    };
+
     public WallpaperSettingsView()
     {
         InitializeComponent();
         
         // Setup Sizing Combo
-        SizingCombo.ItemsSource = Enum.GetValues(typeof(WallpaperSizing));
+        foreach (var (sizing, name) in Sizings)
+            SizingCombo.Items.Add(new ComboBoxItem { Content = Loc.T(name), Tag = sizing });
         
         LoadSettings();
         RefreshLockScreen();
@@ -68,7 +82,7 @@ public partial class WallpaperSettingsView : UserControl
             MonitorKey.Set(_currentProfile.Monitors, _selectedMonitor, config);
         }
 
-        SizingCombo.SelectedItem = config.Sizing;
+        SizingCombo.SelectedItem = SizingCombo.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (WallpaperSizing)i.Tag == config.Sizing);
         BrightnessSlider.Value = config.Adjustments.Brightness;
         ContrastSlider.Value = config.Adjustments.Contrast;
         BlurSlider.Value = config.Adjustments.Blur;
@@ -114,14 +128,14 @@ public partial class WallpaperSettingsView : UserControl
         SetPreviewImage(Services.WallpaperExtras.Resolve(config, _selectedMonitor));
         if (ImagePreview.Source == null)
             ImagePreviewPlaceholder.Text = config.SourceKind == WallpaperSourceKind.WebAddress && string.IsNullOrWhiteSpace(config.Url)
-                ? "Enter a web address" : "Downloading…";
+                ? Loc.T("Enter a web address") : Loc.T("Downloading…");
     }
 
     private async Task DownloadAndPreviewAsync(WallpaperMonitorConfig config)
     {
         PersistProfile();
         try { await Services.WallpaperExtras.RefreshAsync(force: false); }
-        catch (Exception ex) { ShowStatus("Could not download the picture", ex.Message, Wpf.Ui.Controls.InfoBarSeverity.Warning); }
+        catch (Exception ex) { ShowStatus(Loc.T("Could not download the picture"), ex.Message, Wpf.Ui.Controls.InfoBarSeverity.Warning); }
         RefreshPreview(config);
     }
 
@@ -172,7 +186,7 @@ public partial class WallpaperSettingsView : UserControl
 
         if (!MonitorKey.TryGetAndMigrate(_currentProfile.Monitors, _selectedMonitor, out var config)) return;
 
-        config.Sizing = (WallpaperSizing)SizingCombo.SelectedItem;
+        if (SizingCombo.SelectedItem is ComboBoxItem { Tag: WallpaperSizing sizing }) config.Sizing = sizing;
         config.Adjustments.Brightness = (float)BrightnessSlider.Value;
         config.Adjustments.Contrast = (float)ContrastSlider.Value;
         config.Adjustments.Blur = (float)BlurSlider.Value;
@@ -195,8 +209,8 @@ public partial class WallpaperSettingsView : UserControl
 
         var dialog = new OpenFileDialog
         {
-            Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.webp",
-            Title = "Choose a picture"
+            Filter = Loc.T("Image Files") + "|*.jpg;*.jpeg;*.png;*.bmp;*.webp",
+            Title = Loc.T("Choose a picture")
         };
 
         if (dialog.ShowDialog() == true)
@@ -219,7 +233,7 @@ public partial class WallpaperSettingsView : UserControl
         {
             ImagePreview.Source = null;
             ImagePreview.Visibility = Visibility.Collapsed;
-            ImagePreviewPlaceholder.Text = "No picture chosen";
+            ImagePreviewPlaceholder.Text = Loc.T("No picture chosen");
             ImagePreviewPlaceholderPanel.Visibility = Visibility.Visible;
             return;
         }
@@ -242,7 +256,7 @@ public partial class WallpaperSettingsView : UserControl
         {
             ImagePreview.Source = null;
             ImagePreview.Visibility = Visibility.Collapsed;
-            ImagePreviewPlaceholder.Text = "This picture cannot be opened";
+            ImagePreviewPlaceholder.Text = Loc.T("This picture cannot be opened");
             ImagePreviewPlaceholderPanel.Visibility = Visibility.Visible;
         }
     }
@@ -276,8 +290,8 @@ public partial class WallpaperSettingsView : UserControl
             });
         }
 
-        StatusBar.Title = "Copied to all monitors";
-        StatusBar.Message = "Click Apply to set the wallpaper.";
+        StatusBar.Title = Loc.T("Copied to all monitors");
+        StatusBar.Message = Loc.T("Click Apply to set the wallpaper.");
         StatusBar.IsOpen = true;
     }
 
@@ -287,26 +301,26 @@ public partial class WallpaperSettingsView : UserControl
     {
         string? current = Services.LockScreenImage.Current;
         LockScreenText.Text = current == null
-            ? "Windows chooses the picture. Setting one here needs administrator approval and Windows Pro."
-            : $"Set by MonitorFusion: {System.IO.Path.GetFileName(current)}";
+            ? Loc.T("Windows chooses the picture. Setting one here needs administrator approval and Windows Pro.")
+            : Loc.F("Set by MonitorFusion: {0}", System.IO.Path.GetFileName(current));
         LockScreenResetButton.IsEnabled = current != null;
     }
 
     private void LockScreenChoose_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Title = "Lock screen picture", Filter = "Pictures|*.jpg;*.jpeg;*.png;*.bmp" };
+        var dialog = new OpenFileDialog { Title = Loc.T("Lock screen picture"), Filter = Loc.T("Pictures") + "|*.jpg;*.jpeg;*.png;*.bmp" };
         if (dialog.ShowDialog() != true) return;
         if (Services.LockScreenImage.Set(dialog.FileName))
-            ShowStatus("Lock screen picture set", "Press Win+L to see it.");
+            ShowStatus(Loc.T("Lock screen picture set"), Loc.T("Press Win+L to see it."));
         else
-            ShowStatus("Lock screen not changed", "Windows did not give administrator approval.", Wpf.Ui.Controls.InfoBarSeverity.Warning);
+            ShowStatus(Loc.T("Lock screen not changed"), Loc.T("Windows did not give administrator approval."), Wpf.Ui.Controls.InfoBarSeverity.Warning);
         RefreshLockScreen();
     }
 
     private void LockScreenReset_Click(object sender, RoutedEventArgs e)
     {
         if (!Services.LockScreenImage.Remove())
-            ShowStatus("Lock screen not changed", "Windows did not give administrator approval.", Wpf.Ui.Controls.InfoBarSeverity.Warning);
+            ShowStatus(Loc.T("Lock screen not changed"), Loc.T("Windows did not give administrator approval."), Wpf.Ui.Controls.InfoBarSeverity.Warning);
         RefreshLockScreen();
     }
 
@@ -345,20 +359,20 @@ public partial class WallpaperSettingsView : UserControl
         RemovePictureButton.IsEnabled = false;
 
         if (App.WallpaperService.ClearWallpaper(_selectedMonitor))
-            ShowStatus("Picture removed",
-                $"{_selectedMonitor.FriendlyName} now shows the plain background colour. A new picture can be chosen any time in Windows Settings › Personalisation › Background.");
+            ShowStatus(Loc.T("Picture removed"),
+                Loc.F("{0} now shows the plain background colour. A new picture can be chosen any time in Windows Settings › Personalisation › Background.", _selectedMonitor.FriendlyName));
         else
-            ShowStatus("Picture forgotten",
-                "MonitorFusion will not set it again, but Windows did not take it off the desktop. Choose another background in Windows Settings.",
+            ShowStatus(Loc.T("Picture forgotten"),
+                Loc.T("MonitorFusion will not set it again, but Windows did not take it off the desktop. Choose another background in Windows Settings."),
                 Wpf.Ui.Controls.InfoBarSeverity.Warning);
     }
 
     /// <summary>Removes every MonitorFusion wallpaper and turns rotation off.</summary>
     private async void RemoveAll_Click(object sender, RoutedEventArgs e)
     {
-        if (!await Services.Dialogs.ConfirmAsync("Remove all wallpapers",
-                "The pictures MonitorFusion set are taken off the desktop and rotation is turned off. Wallpapers you chose in Windows Settings stay. MonitorFusion will no longer change the wallpaper.",
-                "Remove all"))
+        if (!await Services.Dialogs.ConfirmAsync(Loc.T("Remove all wallpapers"),
+                Loc.T("The pictures MonitorFusion set are taken off the desktop and rotation is turned off. Wallpapers you chose in Windows Settings stay. MonitorFusion will no longer change the wallpaper."),
+                Loc.T("Remove all")))
             return;
 
         // Only monitors whose picture MonitorFusion set are cleared; a wallpaper chosen in
@@ -386,11 +400,11 @@ public partial class WallpaperSettingsView : UserControl
         RemovePictureButton.IsEnabled = false;
 
         if (allCleared)
-            ShowStatus("All wallpapers removed", ours.Count == 0
-                ? "MonitorFusion had no pictures set. It will leave the wallpaper alone."
-                : $"Removed from {string.Join(", ", ours.Select(m => m.FriendlyName))}. MonitorFusion will leave the wallpaper alone; wallpapers set in Windows were not touched.");
+            ShowStatus(Loc.T("All wallpapers removed"), ours.Count == 0
+                ? Loc.T("MonitorFusion had no pictures set. It will leave the wallpaper alone.")
+                : Loc.F("Removed from {0}. MonitorFusion will leave the wallpaper alone; wallpapers set in Windows were not touched.", string.Join(", ", ours.Select(m => m.FriendlyName))));
         else
-            ShowStatus("Wallpapers forgotten", "MonitorFusion will not set them again, but Windows did not take every picture off. Choose a background in Windows Settings.",
+            ShowStatus(Loc.T("Wallpapers forgotten"), Loc.T("MonitorFusion will not set them again, but Windows did not take every picture off. Choose a background in Windows Settings."),
                 Wpf.Ui.Controls.InfoBarSeverity.Warning);
     }
 
@@ -424,7 +438,7 @@ public partial class WallpaperSettingsView : UserControl
         else
             App.WallpaperService.StopRotation();
 
-        StatusBar.Title = "Wallpaper applied";
+        StatusBar.Title = Loc.T("Wallpaper applied");
         StatusBar.Message = "";
         StatusBar.IsOpen = true;
     }
@@ -448,7 +462,7 @@ public partial class WallpaperSettingsView : UserControl
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "Select Folder for Wallpaper Rotation"
+            Title = Loc.T("Select Folder for Wallpaper Rotation")
         };
 
         if (dialog.ShowDialog() == true)

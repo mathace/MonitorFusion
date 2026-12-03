@@ -1,3 +1,4 @@
+using MonitorFusion.Core;
 using System.Windows;
 using System.Windows.Controls;
 using MonitorFusion.Core.Services;
@@ -15,13 +16,13 @@ public partial class ProfileLinksDialog : FluentWindow
     {
         InitializeComponent();
         _profileName = profileName;
-        HeadingText.Text = $"When “{profileName}” is applied";
+        HeadingText.Text = Loc.F("When “{0}” is applied", profileName);
 
         var settings = App.SettingsService.Load();
         var profile = settings.MonitorProfiles.First(p => p.Name == profileName);
 
         // Sound outputs (a linked output that is unplugged right now is still shown)
-        AudioCombo.Items.Add(new ComboBoxItem { Content = DontChange, Tag = null });
+        AudioCombo.Items.Add(new ComboBoxItem { Content = Loc.T(DontChange), Tag = null });
         var outputs = AudioDeviceService.GetOutputs();
         foreach (var output in outputs)
             AudioCombo.Items.Add(new ComboBoxItem { Content = output.Name, Tag = output });
@@ -29,7 +30,7 @@ public partial class ProfileLinksDialog : FluentWindow
             AudioDeviceService.Find(outputs, profile.LinkedAudioDeviceId, profile.LinkedAudioDeviceName) == null)
             AudioCombo.Items.Add(new ComboBoxItem
             {
-                Content = $"{profile.LinkedAudioDeviceName ?? "Unknown output"} (not connected)",
+                Content = Loc.F("{0} (not connected)", profile.LinkedAudioDeviceName ?? Loc.T("Unknown output")),
                 Tag = new AudioOutput(profile.LinkedAudioDeviceId, profile.LinkedAudioDeviceName ?? string.Empty, false),
             });
         Select(AudioCombo, i => i.Tag is AudioOutput o &&
@@ -41,7 +42,7 @@ public partial class ProfileLinksDialog : FluentWindow
 
     private static void FillNames(ComboBox combo, IEnumerable<string> names, string? current)
     {
-        combo.Items.Add(new ComboBoxItem { Content = DontChange, Tag = null });
+        combo.Items.Add(new ComboBoxItem { Content = Loc.T(DontChange), Tag = null });
         foreach (var name in names)
             combo.Items.Add(new ComboBoxItem { Content = name, Tag = name });
         Select(combo, i => i.Tag is string s && s == current);

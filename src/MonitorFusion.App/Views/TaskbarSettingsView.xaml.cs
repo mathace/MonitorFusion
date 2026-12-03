@@ -12,6 +12,9 @@ public partial class TaskbarSettingsView : UserControl
     private TaskbarSettings _settings = new();
     private bool _isInitializing = true;
 
+    /// <summary>The saved position values, in the order of the items in the position list (whose texts are translated).</summary>
+    private static readonly string[] Positions = { "Bottom", "Top", "Left", "Right" };
+
     // Re-creating the taskbar windows on every slider tick would flicker; apply once the value rests.
     private readonly System.Windows.Threading.DispatcherTimer _applyTimer =
         new() { Interval = TimeSpan.FromMilliseconds(400) };
@@ -42,19 +45,8 @@ public partial class TaskbarSettingsView : UserControl
         AutoHideCheck.IsChecked = _settings.AutoHide;
         HeightSlider.Value = _settings.Height;
 
-        foreach (ComboBoxItem item in PositionCombo.Items)
-        {
-            if (item.Content?.ToString() == _settings.Position)
-            {
-                PositionCombo.SelectedItem = item;
-                break;
-            }
-        }
-
-        if (PositionCombo.SelectedItem == null && PositionCombo.Items.Count > 0)
-        {
-            PositionCombo.SelectedIndex = 0;
-        }
+        int position = Array.IndexOf(Positions, _settings.Position);
+        PositionCombo.SelectedIndex = position >= 0 && position < PositionCombo.Items.Count ? position : 0;
 
         _isInitializing = false;
     }
@@ -87,10 +79,8 @@ public partial class TaskbarSettingsView : UserControl
         _settings.AutoHide = AutoHideCheck.IsChecked == true;
         _settings.Height = (int)HeightSlider.Value;
 
-        if (PositionCombo.SelectedItem is ComboBoxItem item)
-        {
-            _settings.Position = item.Content?.ToString() ?? "Bottom";
-        }
+        int index = PositionCombo.SelectedIndex;
+        _settings.Position = index >= 0 && index < Positions.Length ? Positions[index] : "Bottom";
     }
 
     private void Apply()

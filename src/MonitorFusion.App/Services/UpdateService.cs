@@ -3,6 +3,7 @@ using System.IO;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
+using MonitorFusion.Core;
 
 namespace MonitorFusion.App.Services;
 
@@ -72,7 +73,7 @@ internal static class UpdateService
     {
         if (!update.InstallerUrl.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase) &&
             !update.InstallerUrl.StartsWith("https://objects.githubusercontent.com/", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("The installer is not hosted on GitHub.");
+            throw new InvalidOperationException(Loc.T("The installer is not hosted on GitHub."));
 
         string folder = Path.Combine(Path.GetTempPath(), "MonitorFusion-update");
         Directory.CreateDirectory(folder);
@@ -102,7 +103,7 @@ internal static class UpdateService
             if (!actual.Equals(update.Sha256, StringComparison.OrdinalIgnoreCase))
             {
                 File.Delete(path);
-                throw new InvalidOperationException("The downloaded installer does not match the one published on GitHub, so it was deleted.");
+                throw new InvalidOperationException(Loc.T("The downloaded installer does not match the one published on GitHub, so it was deleted."));
             }
         }
 

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Models;
 using Wpf.Ui.Controls;
 
@@ -55,9 +56,9 @@ public partial class ScreenSaverView : UserControl
         header.Children.Add(folderText);
 
         var combo = new ComboBox { MinWidth = 200, VerticalAlignment = VerticalAlignment.Center };
-        foreach (var (kind, name) in Kinds) combo.Items.Add(new ComboBoxItem { Content = name, Tag = kind });
+        foreach (var (kind, name) in Kinds) combo.Items.Add(new ComboBoxItem { Content = Loc.T(name), Tag = kind });
         combo.SelectedItem = combo.Items.Cast<ComboBoxItem>().First(i => (ScreenSaverKind)i.Tag == config.Kind);
-        var folderButton = new Wpf.Ui.Controls.Button { Content = "Folder…", Margin = new Thickness(8, 0, 0, 0) };
+        var folderButton = new Wpf.Ui.Controls.Button { Content = Loc.T("Folder…"), Margin = new Thickness(8, 0, 0, 0) };
         var content = new StackPanel { Orientation = Orientation.Horizontal };
         content.Children.Add(combo);
         content.Children.Add(folderButton);
@@ -66,7 +67,7 @@ public partial class ScreenSaverView : UserControl
         {
             bool slides = config.Kind == ScreenSaverKind.Slideshow;
             folderButton.Visibility = slides ? Visibility.Visible : Visibility.Collapsed;
-            folderText.Text = slides ? (string.IsNullOrEmpty(config.Folder) ? "Choose a folder of pictures" : config.Folder) : string.Empty;
+            folderText.Text = slides ? (string.IsNullOrEmpty(config.Folder) ? Loc.T("Choose a folder of pictures") : config.Folder) : string.Empty;
             folderText.Visibility = slides ? Visibility.Visible : Visibility.Collapsed;
         }
         void Save()
@@ -84,7 +85,7 @@ public partial class ScreenSaverView : UserControl
         };
         folderButton.Click += (_, _) =>
         {
-            var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Pictures for the slideshow" };
+            var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Loc.T("Pictures for the slideshow") };
             if (dialog.ShowDialog() != true) return;
             config.Folder = dialog.FolderName;
             Save();

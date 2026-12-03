@@ -225,7 +225,8 @@ public class GeneralSettings
     public bool CheckForUpdates { get; set; } = true;
     /// <summary>When MonitorFusion last asked GitHub for a newer release (checked at most once a day).</summary>
     public DateTime LastUpdateCheck { get; set; }
-    public string Language { get; set; } = "en";  // Support "am" for Amharic!
+    /// <summary>Interface language: "en" (default), "hu", or "" for the Windows display language.</summary>
+    public string Language { get; set; } = "en";
     public bool ShowTrayIcon { get; set; } = true;
     /// <summary>Add "Open MonitorFusion" to the desktop right-click context menu.</summary>
     public bool DesktopContextMenu { get; set; } = false;

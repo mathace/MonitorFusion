@@ -1,3 +1,4 @@
+using MonitorFusion.Core;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -32,7 +33,7 @@ public partial class TriggerEditorDialog : FluentWindow
             EventCombo.Items.Add(new ComboBoxItem { Content = name, Tag = e });
         EventCombo.SelectedItem = EventCombo.Items.Cast<ComboBoxItem>().First(i => (TriggerEvent)i.Tag == _rule.Event);
 
-        ProfileCombo.Items.Add(new ComboBoxItem { Content = "Any profile", Tag = string.Empty });
+        ProfileCombo.Items.Add(new ComboBoxItem { Content = Loc.T("Any profile"), Tag = string.Empty });
         foreach (var p in _settings.MonitorProfiles)
             ProfileCombo.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Name });
         ProfileCombo.SelectedItem = ProfileCombo.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == _rule.DisplayProfile) ?? ProfileCombo.Items[0];
@@ -76,16 +77,16 @@ public partial class TriggerEditorDialog : FluentWindow
 
         (FilterHeading.Text, FilterHint.Text) = e switch
         {
-            _ when windowEvent => ("Which windows", "Only windows that match everything filled in here. The steps act on that window."),
-            _ when programEvent => ("Which program", "The steps that act on windows use every open window of this program."),
-            _ => ("Windows to act on", "Steps that move or change windows act on every open window that matches. Leave empty when the steps do not need a window."),
+            _ when windowEvent => (Loc.T("Which windows"), Loc.T("Only windows that match everything filled in here. The steps act on that window.")),
+            _ when programEvent => (Loc.T("Which program"), Loc.T("The steps that act on windows use every open window of this program.")),
+            _ => (Loc.T("Windows to act on"), Loc.T("Steps that move or change windows act on every open window that matches. Leave empty when the steps do not need a window.")),
         };
     }
 
     /// <summary>Open windows, to fill the filters from one with a click.</summary>
     private void FillWindowPicker()
     {
-        PickCombo.Items.Add(new ComboBoxItem { Content = "Choose an open window…", Tag = null });
+        PickCombo.Items.Add(new ComboBoxItem { Content = Loc.T("Choose an open window…"), Tag = null });
         var seen = new HashSet<string>();
         EnumWindows((hwnd, _) =>
         {
@@ -152,7 +153,7 @@ public partial class TriggerEditorDialog : FluentWindow
         {
             Appearance = ControlAppearance.Transparent,
             Icon = new SymbolIcon(SymbolRegular.Delete24),
-            ToolTip = "Remove this step",
+            ToolTip = Loc.T("Remove this step"),
             VerticalAlignment = VerticalAlignment.Top,
         };
         remove.Click += (_, _) =>
@@ -255,7 +256,7 @@ public partial class TriggerEditorDialog : FluentWindow
             combo.Items.Add(new ComboBoxItem { Content = $"{m.DisplayNumber}  {m.FriendlyName}", Tag = (MonitorKey.For(m), m.FriendlyName, m.IsPrimary) });
         if (includeTurnedOff)
             foreach (var t in _settings.TurnedOffMonitors)
-                combo.Items.Add(new ComboBoxItem { Content = $"{t.Name} (turned off)", Tag = (string.IsNullOrEmpty(t.StableId) ? t.DeviceName : t.StableId, t.Name, false) });
+                combo.Items.Add(new ComboBoxItem { Content = Loc.F("{0} (turned off)", t.Name), Tag = (string.IsNullOrEmpty(t.StableId) ? t.DeviceName : t.StableId, t.Name, false) });
         var items = combo.Items.Cast<ComboBoxItem>().ToList();
         combo.SelectedItem = items.FirstOrDefault(i => (((string, string, bool))i.Tag).Item1 == a.Monitor)
                              ?? items.FirstOrDefault(i => (((string, string, bool))i.Tag).Item2 == a.MonitorName && a.MonitorName != "")
@@ -271,7 +272,7 @@ public partial class TriggerEditorDialog : FluentWindow
     {
         var combo = new ComboBox { MinWidth = 260 };
         foreach (var n in names) combo.Items.Add(new ComboBoxItem { Content = n, Tag = n });
-        if (combo.Items.Count == 0) combo.Items.Add(new ComboBoxItem { Content = "None saved yet", Tag = string.Empty, IsEnabled = false });
+        if (combo.Items.Count == 0) combo.Items.Add(new ComboBoxItem { Content = Loc.T("None saved yet"), Tag = string.Empty, IsEnabled = false });
         combo.SelectedItem = combo.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == a.Text) ?? combo.Items[0];
         void Store() { if (combo.SelectedItem is ComboBoxItem { Tag: string n }) a.Text = n; }
         combo.SelectionChanged += (_, _) => Store();
@@ -288,19 +289,19 @@ public partial class TriggerEditorDialog : FluentWindow
 
     private static Wpf.Ui.Controls.TextBox TextField(string value, double width, string placeholder, Action<string> set)
     {
-        var box = new Wpf.Ui.Controls.TextBox { Width = width, Text = value, PlaceholderText = placeholder, Margin = new Thickness(0, 0, 6, 4) };
+        var box = new Wpf.Ui.Controls.TextBox { Width = width, Text = value, PlaceholderText = Loc.T(placeholder), Margin = new Thickness(0, 0, 6, 4) };
         box.TextChanged += (_, _) => set(box.Text);
         return box;
     }
 
     private TextBlock Label(string text) => new()
     {
-        Text = text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 6, 4),
+        Text = Loc.T(text), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 6, 4),
     };
 
     private TextBlock Hint(string text) => new()
     {
-        Text = text, Style = (Style)FindResource("SecondaryText"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 4),
+        Text = Loc.T(text), Style = (Style)FindResource("SecondaryText"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 4),
     };
 
     // ── Save / run ──────────────────────────────────────────────────────────

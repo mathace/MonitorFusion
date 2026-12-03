@@ -1,3 +1,4 @@
+using MonitorFusion.Core;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -26,7 +27,7 @@ public sealed class ScreenMirrorWindow : Window
     public ScreenMirrorWindow(ScreenRect source, string title)
     {
         _source = source;
-        Title = "Mirror: " + title;
+        Title = Loc.F("Mirror: {0}", title);
         Background = Brushes.Black;
         ShowActivated = false;
         Content = _image;
@@ -38,11 +39,11 @@ public sealed class ScreenMirrorWindow : Window
         Height = Width / aspect + 32;
 
         var menu = new ContextMenu();
-        var top = new MenuItem { Header = "Always on top", IsCheckable = true };
+        var top = new MenuItem { Header = Loc.T("Always on top"), IsCheckable = true };
         top.Click += (_, _) => Topmost = top.IsChecked;
-        var fps = new MenuItem { Header = "Smoother (more CPU)", IsCheckable = true };
+        var fps = new MenuItem { Header = Loc.T("Smoother (more CPU)"), IsCheckable = true };
         fps.Click += (_, _) => _timer!.Interval = TimeSpan.FromMilliseconds(fps.IsChecked ? 33 : 100);
-        var close = new MenuItem { Header = "Close mirror" };
+        var close = new MenuItem { Header = Loc.T("Close mirror") };
         close.Click += (_, _) => Close();
         menu.Items.Add(top);
         menu.Items.Add(fps);
@@ -163,7 +164,7 @@ public sealed class AreaPickerWindow : Window
         dim.SetBinding(HeightProperty, new System.Windows.Data.Binding(nameof(ActualHeight)) { Source = _canvas });
         var hint = new TextBlock
         {
-            Text = "Drag over the area to mirror · Esc to cancel",
+            Text = Loc.T("Drag over the area to mirror · Esc to cancel"),
             Foreground = Brushes.White, FontSize = 18, Margin = new Thickness(24),
             Background = new SolidColorBrush(Color.FromArgb(160, 0, 0, 0)), Padding = new Thickness(12, 6, 12, 8),
         };

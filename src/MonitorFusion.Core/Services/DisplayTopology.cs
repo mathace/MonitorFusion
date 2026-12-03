@@ -15,11 +15,11 @@ public static class DisplayTopology
     public static (bool Ok, string Message, TurnedOffMonitor? Saved) TurnOff(MonitorInfo monitor, IReadOnlyCollection<MonitorInfo> all, bool test = false)
     {
         if (monitor.IsPrimary)
-            return (false, "The main monitor cannot be turned off. Make another monitor the main one first.", null);
+            return (false, Loc.T("The main monitor cannot be turned off. Make another monitor the main one first."), null);
         if (all.Count < 2)
-            return (false, "The last monitor cannot be turned off.", null);
+            return (false, Loc.T("The last monitor cannot be turned off."), null);
         if (!GetCurrent(monitor.DeviceId, out var mode))
-            return (false, "Windows did not report this monitor's settings.", null);
+            return (false, Loc.T("Windows did not report this monitor's settings."), null);
 
         var saved = new TurnedOffMonitor
         {
@@ -38,7 +38,7 @@ public static class DisplayTopology
         mode.dmPelsHeight = 0;
         mode.dmFields = MonitorDetectionService.DM_POSITION | MonitorDetectionService.DM_PELSWIDTH | MonitorDetectionService.DM_PELSHEIGHT;
         var (ok, message) = Apply(monitor.DeviceId, ref mode, test);
-        return (ok, ok && !test ? $"{monitor.FriendlyName} turned off" : message, ok ? saved : null);
+        return (ok, ok && !test ? Loc.F("{0} turned off", monitor.FriendlyName) : message, ok ? saved : null);
     }
 
     /// <summary>Attaches a turned-off monitor again, with the mode and position it had.</summary>
@@ -59,7 +59,7 @@ public static class DisplayTopology
             mode.dmFields |= MonitorDetectionService.DM_DISPLAYFREQUENCY;
         }
         var (ok, message) = Apply(saved.DeviceName, ref mode, test);
-        return (ok, ok && !test ? $"{saved.Name} turned on" : message);
+        return (ok, ok && !test ? Loc.F("{0} turned on", saved.Name) : message);
     }
 
     /// <summary>
@@ -68,16 +68,16 @@ public static class DisplayTopology
     /// </summary>
     public static (bool Ok, string Message) MakePrimary(MonitorInfo monitor, IReadOnlyCollection<MonitorInfo> all, bool test = false)
     {
-        if (monitor.IsPrimary) return (true, $"{monitor.FriendlyName} is already the main monitor");
+        if (monitor.IsPrimary) return (true, Loc.F("{0} is already the main monitor", monitor.FriendlyName));
 
         // The whole arrangement goes to Windows at once (SetDisplayConfig), so it can be validated
         // first and is applied in one step. The main monitor is the one at 0,0.
         if (GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, out uint pathCount, out uint modeCount) != 0)
-            return (false, "Windows did not report the display arrangement.");
+            return (false, Loc.T("Windows did not report the display arrangement."));
         var paths = new DISPLAYCONFIG_PATH_INFO[pathCount];
         var modes = new DISPLAYCONFIG_MODE_INFO[modeCount];
         if (QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, ref pathCount, paths, ref modeCount, modes, IntPtr.Zero) != 0)
-            return (false, "Windows did not report the display arrangement.");
+            return (false, Loc.T("Windows did not report the display arrangement."));
 
         int dx = monitor.Bounds.Left, dy = monitor.Bounds.Top;
         bool found = false;
@@ -88,12 +88,12 @@ public static class DisplayTopology
             modes[i].positionX -= dx;
             modes[i].positionY -= dy;
         }
-        if (!found) return (false, "This monitor was not found in the display arrangement.");
+        if (!found) return (false, Loc.T("This monitor was not found in the display arrangement."));
 
         uint flags = SDC_USE_SUPPLIED_DISPLAY_CONFIG | (test ? SDC_VALIDATE : SDC_APPLY | SDC_SAVE_TO_DATABASE | SDC_ALLOW_CHANGES);
         int result = SetDisplayConfig(pathCount, paths, modeCount, modes, flags);
-        if (result != 0) return (false, $"Windows refused the change (error {result}).");
-        return (true, test ? "Windows would accept this" : $"{monitor.FriendlyName} is now the main monitor");
+        if (result != 0) return (false, Loc.F("Windows refused the change (error {0}).", result));
+        return (true, test ? Loc.T("Windows would accept this") : Loc.F("{0} is now the main monitor", monitor.FriendlyName));
     }
 
     private static (bool, string) Apply(string device, ref MonitorDetectionService.DEVMODE mode, bool test)
@@ -102,20 +102,20 @@ public static class DisplayTopology
             : MonitorDetectionService.CDS_UPDATEREGISTRY | MonitorDetectionService.CDS_NORESET;
         int result = MonitorDetectionService.ChangeDisplaySettingsEx(device, ref mode, IntPtr.Zero, flags, IntPtr.Zero);
         if (result != 0) return (false, Describe(result));
-        if (test) return (true, "Windows would accept this");
+        if (test) return (true, Loc.T("Windows would accept this"));
         int commit = MonitorDetectionService.ChangeDisplaySettingsEx(null, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero);
         return commit == 0 ? (true, string.Empty) : (false, Describe(commit));
     }
 
     private static string Describe(int result) => result switch
     {
-        1 => "Windows needs a restart to apply this.",
-        -1 => "The graphics driver refused the change.",
-        -2 => "This display mode is not supported.",
-        -4 => "Windows could not save the change.",
-        -5 => "Windows rejected the request.",
-        -6 => "Windows rejected the change as invalid.",
-        _ => $"Windows refused the change (code {result}).",
+        1 => Loc.T("Windows needs a restart to apply this."),
+        -1 => Loc.T("The graphics driver refused the change."),
+        -2 => Loc.T("This display mode is not supported."),
+        -4 => Loc.T("Windows could not save the change."),
+        -5 => Loc.T("Windows rejected the request."),
+        -6 => Loc.T("Windows rejected the change as invalid."),
+        _ => Loc.F("Windows refused the change (code {0}).", result),
     };
 
     private static bool GetCurrent(string device, out MonitorDetectionService.DEVMODE mode)
