@@ -48,6 +48,13 @@
                 <!-- Picture -->
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="Picture" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,0,0,10" />
+                    <ComboBox x:Name="SourceKindCombo" Margin="0,0,0,10" SelectionChanged="SourceKind_Changed">
+                        <ComboBoxItem Content="A picture on this PC" Tag="Picture" />
+                        <ComboBoxItem Content="Solid colour" Tag="SolidColor" />
+                        <ComboBoxItem Content="Colour gradient" Tag="Gradient" />
+                        <ComboBoxItem Content="Bing picture of the day" Tag="BingDaily" />
+                        <ComboBoxItem Content="A picture from a web address" Tag="WebAddress" />
+                    </ComboBox>
                     <Border x:Name="ImagePreviewBorder" Height="170" CornerRadius="4" ClipToBounds="True" Cursor="Hand"
                             Background="{DynamicResource ControlFillColorSecondaryBrush}"
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1"
@@ -62,21 +69,54 @@
                             </StackPanel>
                         </Grid>
                     </Border>
-                    <Grid Margin="0,12,0,0">
+                    <StackPanel x:Name="ColourPanel" Orientation="Horizontal" Margin="0,12,0,0" Visibility="Collapsed">
+                        <TextBox x:Name="Colour1Box" Width="90" LostFocus="ColourBox_Changed" KeyDown="ColourBox_KeyDown" ToolTip="#RRGGBB" />
+                        <TextBox x:Name="Colour2Box" Width="90" Margin="8,0,0,0" LostFocus="ColourBox_Changed" KeyDown="ColourBox_KeyDown" ToolTip="#RRGGBB" />
+                        <ComboBox x:Name="GradientCombo" Margin="8,0,0,0" MinWidth="120" SelectionChanged="Setting_Changed">
+                            <ComboBoxItem Content="Top to bottom" Tag="Vertical" />
+                            <ComboBoxItem Content="Left to right" Tag="Horizontal" />
+                            <ComboBoxItem Content="Diagonal" Tag="Diagonal" />
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel x:Name="UrlPanel" Margin="0,12,0,0" Visibility="Collapsed">
+                        <ui:TextBox x:Name="UrlBox" PlaceholderText="https://… (a picture: .jpg, .png)" LostFocus="Url_Changed" />
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Text="Download again every" VerticalAlignment="Center" Style="{StaticResource SecondaryText}" />
+                            <TextBox x:Name="RefreshBox" Width="60" Margin="8,0" LostFocus="Url_Changed" />
+                            <TextBlock Text="minutes" VerticalAlignment="Center" Style="{StaticResource SecondaryText}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock x:Name="BingHint" Margin="0,12,0,0" Visibility="Collapsed" Style="{StaticResource SecondaryText}"
+                               Text="A new picture every day, downloaded in 4K from Bing. Nothing else is sent." />
+                    <Grid x:Name="PictureButtons" Margin="0,12,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
                         <ui:Button Content="Browse…" Icon="{ui:SymbolIcon FolderOpen24}" Click="Browse_Click" />
                         <ui:Button x:Name="RemovePictureButton" Grid.Column="1" Content="Remove" Icon="{ui:SymbolIcon Delete24}"
                                    Margin="8,0,0,0" Click="RemovePicture_Click"
                                    ToolTip="Take the picture off this monitor's desktop" />
-                        <ComboBox x:Name="SizingCombo" Grid.Column="2" Margin="8,0,0,0" SelectionChanged="Setting_Changed"
-                                  ToolTip="How the picture fits the screen" />
+                        <ComboBox x:Name="SizingCombo" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0" SelectionChanged="Setting_Changed"
+                                  ToolTip="How the picture fits the screen" HorizontalAlignment="Stretch" />
                     </Grid>
                     <ui:Button Content="Use for all monitors" Icon="{ui:SymbolIcon Copy24}" Margin="0,8,0,0"
                                HorizontalAlignment="Stretch" Click="ApplyToAll_Click" />
+                    <StackPanel Margin="0,14,0,0">
+                        <CheckBox x:Name="SystemInfoCheck" Content="Show system information" Checked="Setting_Changed" Unchecked="Setting_Changed" />
+                        <ComboBox x:Name="CornerCombo" Margin="0,8,0,0" HorizontalAlignment="Stretch" SelectionChanged="Setting_Changed"
+                                  IsEnabled="{Binding ElementName=SystemInfoCheck, Path=IsChecked}">
+                            <ComboBoxItem Content="Bottom right" Tag="BottomRight" />
+                            <ComboBoxItem Content="Bottom left" Tag="BottomLeft" />
+                            <ComboBoxItem Content="Top right" Tag="TopRight" />
+                            <ComboBoxItem Content="Top left" Tag="TopLeft" />
+                        </ComboBox>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Adjustments -->
@@ -174,6 +214,20 @@
                 </StackPanel>
             </Border>
         </StackPanel>
+
+        <TextBlock Style="{StaticResource SectionHeaderText}" Text="Lock screen" />
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon LockClosed24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Lock screen picture" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock x:Name="LockScreenText" Style="{StaticResource SecondaryText}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <ui:Button Content="Choose…" Margin="0,0,8,0" Click="LockScreenChoose_Click" />
+                <ui:Button x:Name="LockScreenResetButton" Content="Let Windows choose" Click="LockScreenReset_Click" />
+            </StackPanel>
+        </ui:CardControl>
 
         <TextBlock Style="{StaticResource SectionHeaderText}" Text="Stop using wallpapers" />
         <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon ImageOff24}">

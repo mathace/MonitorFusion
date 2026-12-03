@@ -234,21 +234,46 @@ public class WallpaperService
     /// <summary>
     /// Sets wallpaper on all monitors from a WallpaperProfile.
     /// </summary>
+    /// <summary>
+    /// Turns a monitor's configuration into an image file: generated colours and gradients,
+    /// downloaded pictures (Bing, web address). Set by the app; without it only picture files work.
+    /// Returns null when there is nothing to show yet (e.g. not downloaded).
+    /// </summary>
+    public Func<WallpaperMonitorConfig, MonitorInfo, string?>? ResolveSource { get; set; }
+
+    /// <summary>
+    /// Draws extras on the finished picture (system information). Returns the new file and
+    /// whether it is already at the monitor's exact size (then it is shown with Fill).
+    /// </summary>
+    public Func<string, WallpaperMonitorConfig, MonitorInfo, (string Path, bool ExactSize)>? Decorate { get; set; }
+
     public void ApplyProfile(WallpaperProfile profile)
     {
         var monitors = _monitorService.GetAllMonitors();
 
         foreach (var monitor in monitors)
         {
-            if (MonitorKey.TryGet(profile.Monitors, monitor, out var config))
+            if (!MonitorKey.TryGet(profile.Monitors, monitor, out var config)) continue;
+            try
             {
-                if (File.Exists(config.Source))
+                string? source = ResolveSource != null
+                    ? ResolveSource(config, monitor)
+                    : config.SourceKind == WallpaperSourceKind.Picture && File.Exists(config.Source) ? config.Source : null;
+                if (source == null || !File.Exists(source)) continue;
+
+                string processedPath = ProcessImage(source, config.Adjustments, monitor);
+                var sizing = config.Sizing;
+                if (Decorate != null)
                 {
-                    // TODO: Apply image adjustments (brightness, grayscale, etc.)
-                    // For now, set the image directly
-                    string processedPath = ProcessImage(config.Source, config.Adjustments, monitor);
-                    SetWallpaper(monitor.Index, processedPath, config.Sizing);
+                    var (decorated, exact) = Decorate(processedPath, config, monitor);
+                    processedPath = decorated;
+                    if (exact) sizing = WallpaperSizing.Fill;
                 }
+                SetWallpaper(monitor.Index, processedPath, sizing);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[WallpaperService] {monitor.FriendlyName}: {ex.Message}");
             }
         }
     }

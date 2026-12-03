@@ -47,7 +47,8 @@ Download **MonitorFusion-Setup-x.y.z.exe** from the [latest release](https://git
 | **Display profiles** | Save and restore resolution, refresh rate, orientation and arrangement of every display, optionally together with a sound output, wallpaper profile and desktop icon arrangement. |
 | **Magnetic snapping** | Windows stick to monitor edges, the taskbar and neighbouring windows. |
 | **Window layouts** | Save all window positions and restore them from the tray or with a hotkey. |
-| **Per-monitor wallpapers** | A different picture per monitor, adjustments (brightness, blur, …) and rotation. |
+| **Per-monitor wallpapers** | A different picture per monitor: a file, a solid colour, a gradient, Bing's picture of the day or a picture from a web address; adjustments (brightness, blur, …), rotation, system information on the desktop, and the lock screen picture. |
+| **Screen saver per monitor** | A clock, black, a picture slideshow or the dimmed desktop, chosen per monitor; not during full-screen programs; can lock the PC when it ends. |
 | **Taskbar and focus mode** | A taskbar on monitors without one; dim the monitors you are not using, or always the chosen ones, in any colour. |
 
 Everything follows the Windows light/dark theme and accent colour, and works correctly when monitors use different scaling.
@@ -121,6 +122,8 @@ MonitorFusion.App    — WPF application (WPF-UI Fluent controls), tray icon, ov
 | `AudioDeviceService` | Sound outputs (Core Audio) and switching the default output |
 | `DisplayRestoreService` / `WindowLayoutSnapshotter` | Window restore after a monitor reconnects |
 | `MonitorProfileService` / `DisplayModeChoices` | Display profiles and quick resolution switching |
+| `WallpaperExtras` / `LockScreenImage` | Generated and downloaded wallpapers, system information overlay, lock screen picture |
+| `ScreenSaverService` | Per-monitor screen saver |
 | `WallpaperService` / `WicImageProcessor` | Per-monitor wallpapers and image adjustments (Windows Imaging Component) |
 | `HotkeyService` | Global hotkeys (`RegisterHotKey`) |
 | `SettingsService` | JSON settings in `%APPDATA%\MonitorFusion` |

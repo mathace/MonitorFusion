@@ -1,0 +1,54 @@
+<UserControl x:Class="MonitorFusion.App.Views.ScreenSaverView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <StackPanel>
+        <TextBlock Style="{StaticResource PageDescriptionText}"
+                   Text="A screen saver that can be different on each monitor: a clock on one, a slideshow on the other. It ends at the first key press or mouse movement." />
+
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon Clock24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Screen saver" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Text="Runs inside MonitorFusion, separately from the Windows screen saver" Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <ui:Button Content="Start now" Margin="0,0,12,0" Click="StartNow_Click" />
+                <ui:ToggleSwitch x:Name="EnabledSwitch" OnContent="On" OffContent="Off" Checked="Setting_Changed" Unchecked="Setting_Changed" />
+            </StackPanel>
+        </ui:CardControl>
+
+        <StackPanel Style="{StaticResource DependentSettings}" IsEnabled="{Binding ElementName=EnabledSwitch, Path=IsChecked}">
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon Timer24}">
+                <ui:CardControl.Header>
+                    <TextBlock Text="Start after" Style="{StaticResource BodyTextBlockStyle}" VerticalAlignment="Center" />
+                </ui:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBox x:Name="IdleBox" Width="60" LostFocus="Setting_Changed" />
+                    <TextBlock Text="minutes without input" VerticalAlignment="Center" Margin="8,0,0,0" Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl>
+
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon Video24}">
+                <ui:CardControl.Header>
+                    <StackPanel>
+                        <TextBlock Text="Not during full-screen programs" Style="{StaticResource BodyTextBlockStyle}" />
+                        <TextBlock Text="Videos, games and presentations are not interrupted" Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="SkipFullScreenSwitch" OnContent="On" OffContent="Off" Checked="Setting_Changed" Unchecked="Setting_Changed" />
+            </ui:CardControl>
+
+            <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon LockClosed24}">
+                <ui:CardControl.Header>
+                    <TextBlock Text="Lock the PC when it ends" Style="{StaticResource BodyTextBlockStyle}" VerticalAlignment="Center" />
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch x:Name="LockSwitch" OnContent="On" OffContent="Off" Checked="Setting_Changed" Unchecked="Setting_Changed" />
+            </ui:CardControl>
+        </StackPanel>
+
+        <TextBlock Style="{StaticResource SectionHeaderText}" Text="Each monitor shows" />
+        <StackPanel x:Name="MonitorPanel" />
+    </StackPanel>
+</UserControl>

@@ -20,8 +20,30 @@ public class WallpaperProfile
 
 public class WallpaperMonitorConfig
 {
-    /// <summary>Path to image file, URL, or special source identifier</summary>
+    /// <summary>Where the picture comes from.</summary>
+    public WallpaperSourceKind SourceKind { get; set; } = WallpaperSourceKind.Picture;
+
+    /// <summary>Path to the image file (for <see cref="WallpaperSourceKind.Picture"/>)</summary>
     public string Source { get; set; } = string.Empty;
+
+    /// <summary>Colour (#RRGGBB) for a solid background, or the first colour of a gradient.</summary>
+    public string Color1 { get; set; } = "#1F3A5F";
+
+    /// <summary>Second gradient colour (#RRGGBB).</summary>
+    public string Color2 { get; set; } = "#0B0F19";
+
+    public GradientDirection Gradient { get; set; } = GradientDirection.Vertical;
+
+    /// <summary>Address of a picture on the web (for <see cref="WallpaperSourceKind.WebAddress"/>).</summary>
+    public string Url { get; set; } = string.Empty;
+
+    /// <summary>How often a web picture is downloaded again, in minutes.</summary>
+    public int RefreshMinutes { get; set; } = 60;
+
+    /// <summary>Write the computer's name, Windows version, processor, memory and network address on the picture.</summary>
+    public bool ShowSystemInfo { get; set; }
+
+    public ScreenCorner SystemInfoCorner { get; set; } = ScreenCorner.BottomRight;
 
     /// <summary>How the image is sized to fit the monitor</summary>
     public WallpaperSizing Sizing { get; set; } = WallpaperSizing.Fill;
@@ -32,6 +54,22 @@ public class WallpaperMonitorConfig
     /// <summary>For "span" mode: which monitors to span across</summary>
     public List<string>? SpanMonitors { get; set; }
 }
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum WallpaperSourceKind
+{
+    Picture,
+    SolidColor,
+    Gradient,
+    BingDaily,
+    WebAddress,
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum GradientDirection { Vertical, Horizontal, Diagonal }
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum ScreenCorner { TopLeft, TopRight, BottomLeft, BottomRight }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum WallpaperSizing
