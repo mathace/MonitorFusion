@@ -102,7 +102,7 @@ public partial class DesktopIconsView : UserControl
             SavedPanel.Children.Add(new CardControl
             {
                 Margin = (Thickness)FindResource("CardSpacing"),
-                Icon = new SymbolIcon(SymbolRegular.Grid24),
+                Icon = new SymbolIcon(SymbolRegular.Grid24) { FontSize = 24 },
                 Header = header,
                 Content = buttons,
             });

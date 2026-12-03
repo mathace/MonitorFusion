@@ -32,6 +32,7 @@ Download **MonitorFusion-Setup-x.y.z.exe** from the [latest release](https://git
 | **Monitor margins** | Keep space free along any monitor edge, like the taskbar does: maximized windows, zones and parts stay clear of it. |
 | **Mouse between monitors** | The pointer never sticks where a shorter monitor ends (or monitors of different heights are matched proportionally). Optional wrap-around at the desktop ends, and **Ctrl+Alt+Win+L** locks the pointer inside the active window. |
 | **Desktop icons** | Keeps desktop icons in place: the arrangement of each display setup is remembered and put back after a resolution change. Arrangements can also be saved by name. |
+| **Window tools** | Shortcuts for the active window: always on top, see-through, hide to the notification area, roll up to the title bar, live mirror. Optional frame around the active window and a size readout while moving; dialogs that open on another monitor move onto their window. |
 | **Sound output** | Switch the default sound output from the tray or with **Ctrl+Alt+Win+A**. |
 | **Zone hotkeys** | **Ctrl+Alt+Win+arrows** move the active window to the neighbouring zone, across monitors. |
 | **Window restore after a monitor reconnects** | Remembers where windows are. When a monitor sleeps or is unplugged and Windows moves its windows away, they go back as soon as it returns. |
@@ -58,6 +59,11 @@ Everything follows the Windows light/dark theme and accent colour, and works cor
 | Focus mode on/off | Ctrl+Win+Z |
 | Lock the mouse inside the active window / release it | Ctrl+Alt+Win+L |
 | Next sound output | Ctrl+Alt+Win+A |
+| Always on top on/off | Ctrl+Alt+Win+T |
+| See-through (85 / 70 / 55 / 100 %) | Ctrl+Alt+Win+O |
+| Hide window to the notification area | Ctrl+Alt+Win+H |
+| Roll window up / unroll | Ctrl+Alt+Win+R |
+| Live mirror of the window | Ctrl+Alt+Win+M |
 
 All shortcuts can be changed or turned off on the Hotkeys page.
 
@@ -100,6 +106,7 @@ MonitorFusion.App    — WPF application (WPF-UI Fluent controls), tray icon, ov
 | `MarginService` | Monitor margins, registered as desktop toolbars so Windows shrinks the work area |
 | `CursorService` / `CursorRouter` | Pointer crossing between monitors (low-level mouse hook), wrap-around, cursor lock |
 | `DesktopIconService` / `DesktopIconWatcher` | Desktop icon positions through the shell view; per-display-setup restore |
+| `WindowTools` / `TrayHideService` / `WindowWatcher` | Window tools; active-window frame, size readout, dialogs onto their parent |
 | `AudioDeviceService` | Sound outputs (Core Audio) and switching the default output |
 | `DisplayRestoreService` / `WindowLayoutSnapshotter` | Window restore after a monitor reconnects |
 | `MonitorProfileService` / `DisplayModeChoices` | Display profiles and quick resolution switching |
