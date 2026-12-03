@@ -81,6 +81,12 @@ public class WindowToolsSettings
     /// <summary>Frame thickness in DIPs.</summary>
     public int HighlightThickness { get; set; } = 3;
 
+    /// <summary>MonitorFusion's own Alt+Tab, limited to one monitor (Off = Windows' switcher).</summary>
+    public Services.AltTabMode AltTab { get; set; } = Services.AltTabMode.Off;
+
+    /// <summary>For Alt+Tab: each part of a split monitor counts as a monitor of its own.</summary>
+    public bool AltTabPartsAsMonitors { get; set; } = true;
+
     /// <summary>Show the size and position while a window is being moved or resized.</summary>
     public bool ShowMoveSizeReadout { get; set; }
 
