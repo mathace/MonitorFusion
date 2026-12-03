@@ -6,7 +6,7 @@ Free and open-source multi-monitor tool for Windows 10 and 11: zones, window sna
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D4?logo=windows)](https://github.com/mathace/MonitorFusion)
 [![Release](https://img.shields.io/github/v/release/mathace/MonitorFusion?logo=github)](https://github.com/mathace/MonitorFusion/releases/latest)
 
-**[Download installer](https://github.com/mathace/MonitorFusion/releases/latest) · [Report a bug](https://github.com/mathace/MonitorFusion/issues)**
+**[Download installer](https://github.com/mathace/MonitorFusion/releases/latest) · [Report a bug](https://github.com/mathace/MonitorFusion/issues) · [Code signing policy](CODE_SIGNING.md)**
 
 Based on [MonitorFusion by Eyasu Lingerih](https://github.com/EyasuLingerih/MonitorFusion).
 

@@ -1,7 +1,7 @@
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
-using Hardcodet.Wpf.TaskbarNotification;
+using H.NotifyIcon;
 using MonitorFusion.Core;
 using MonitorFusion.Core.Services;
 
@@ -53,6 +53,7 @@ internal sealed class TrayHideService : IDisposable
         menu.Items.Add(restore);
         menu.Items.Add(showAll);
         icon.ContextMenu = menu;
+        icon.CreateNow();
 
         ShowWindow(hwnd, SW_HIDE);
         _hidden[hwnd] = icon;

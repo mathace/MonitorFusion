@@ -10,9 +10,16 @@ on:
 permissions:
   contents: write   # needed to create the GitHub Release and upload assets
 
+# Code signing (see CODE_SIGNING.md): runs only when the SIGNPATH_API_TOKEN secret is set.
+# Also needed: the repository variable SIGNPATH_ORGANIZATION_ID, and in SignPath a project
+# "MonitorFusion" with the signing policy "release-signing" and the artifact configurations
+# "app" and "installer" (copies in .signpath/artifact-configurations).
+
 jobs:
   build-installer:
-    runs-on: windows-latest
+    runs-on: windows-latest   # SignPath accepts only builds on GitHub-hosted runners
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
 
     steps:
       # ── 1. Checkout ────────────────────────────────────────────────────────
@@ -49,6 +56,36 @@ jobs:
             -p:Version=${{ steps.version.outputs.VERSION }} `
             -o publish
 
+      # ── 5b. Sign MonitorFusion.exe before it goes into the installer ──────────
+      - name: Upload unsigned app
+        id: upload-unsigned-app
+        if: env.SIGNPATH_API_TOKEN != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-app
+          path: publish/MonitorFusion.exe
+
+      - name: Sign app
+        if: env.SIGNPATH_API_TOKEN != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: MonitorFusion
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.upload-unsigned-app.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600   # a person approves each release
+          output-artifact-directory: signed-app
+          parameters: |
+            version: ${{ toJSON(steps.version.outputs.VERSION) }}
+
+      - name: Use signed app
+        if: env.SIGNPATH_API_TOKEN != ''
+        shell: pwsh
+        run: Copy-Item signed-app/MonitorFusion.exe publish/MonitorFusion.exe -Force
+
       # ── 6. Install InnoSetup ───────────────────────────────────────────────
       - name: Install InnoSetup
         run: choco install innosetup --no-progress -y
@@ -77,6 +114,36 @@ jobs:
           $dst = "MonitorFusion-Setup-$ver.exe"
           Move-Item $src $dst
 
+      # ── 9b. Sign the installer ─────────────────────────────────────────────
+      - name: Upload unsigned installer
+        id: upload-unsigned-installer
+        if: env.SIGNPATH_API_TOKEN != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-installer
+          path: MonitorFusion-Setup-${{ steps.version.outputs.VERSION }}.exe
+
+      - name: Sign installer
+        if: env.SIGNPATH_API_TOKEN != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: MonitorFusion
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.upload-unsigned-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed-installer
+          parameters: |
+            version: ${{ toJSON(steps.version.outputs.VERSION) }}
+
+      - name: Use signed installer
+        if: env.SIGNPATH_API_TOKEN != ''
+        shell: pwsh
+        run: Copy-Item "signed-installer/MonitorFusion-Setup-${{ steps.version.outputs.VERSION }}.exe" . -Force
+
       # ── 10. Create GitHub Release and upload installer ──────────────────────
       - name: Create Release
         uses: softprops/action-gh-release@v2
@@ -96,6 +163,8 @@ jobs:
 
             ### Uninstall
             Settings → Apps → MonitorFusion, or via Start Menu → MonitorFusion → Uninstall.
+
+            [Code signing policy](https://github.com/${{ github.repository }}/blob/master/CODE_SIGNING.md)
           files: "MonitorFusion-Setup-${{ steps.version.outputs.VERSION }}.exe"
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
