@@ -191,6 +191,8 @@ public class GeneralSettings
     public bool StartWithWindows { get; set; } = true;
     public bool StartMinimized { get; set; } = true;
     public bool CheckForUpdates { get; set; } = true;
+    /// <summary>When MonitorFusion last asked GitHub for a newer release (checked at most once a day).</summary>
+    public DateTime LastUpdateCheck { get; set; }
     public string Language { get; set; } = "en";  // Support "am" for Amharic!
     public bool ShowTrayIcon { get; set; } = true;
     /// <summary>Add "Open MonitorFusion" to the desktop right-click context menu.</summary>

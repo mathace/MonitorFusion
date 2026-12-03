@@ -45,6 +45,49 @@
                              Checked="Setting_Changed" Unchecked="Setting_Changed" />
         </ui:CardControl>
 
+        <TextBlock Style="{StaticResource SectionHeaderText}" Text="Updates" />
+
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon ArrowSync24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Check for updates" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock x:Name="UpdateStatusText" Style="{StaticResource SecondaryText}"
+                               Text="Once a day, MonitorFusion asks GitHub whether a newer version is out" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <ui:Button x:Name="CheckNowButton" Content="Check now" Margin="0,0,8,0" Click="CheckNow_Click" />
+                <ui:Button x:Name="InstallUpdateButton" Content="Install" Appearance="Primary" Margin="0,0,12,0"
+                           Visibility="Collapsed" Click="InstallUpdate_Click" />
+                <ui:ToggleSwitch x:Name="CheckForUpdatesCheck" OnContent="Automatic" OffContent="Off"
+                                 Checked="Setting_Changed" Unchecked="Setting_Changed" />
+            </StackPanel>
+        </ui:CardControl>
+
+        <TextBlock Style="{StaticResource SectionHeaderText}" Text="Windows tweaks" />
+
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon TextBulletListSquare24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Full right-click menu" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Text="Windows 11 shows the complete menu straight away, without “Show more options”. Takes effect after Explorer restarts." Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch x:Name="ClassicMenuSwitch" OnContent="On" OffContent="Off"
+                             Checked="ClassicMenu_Changed" Unchecked="ClassicMenu_Changed" />
+        </ui:CardControl>
+
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon LockClosed24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Skip the lock screen" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Text="Go straight to the sign-in box, without the picture and clock first. Needs administrator approval and Windows Pro." Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch x:Name="NoLockScreenSwitch" OnContent="On" OffContent="Off"
+                             Checked="NoLockScreen_Changed" Unchecked="NoLockScreen_Changed" />
+        </ui:CardControl>
+
         <TextBlock Style="{StaticResource SectionHeaderText}" Text="Backup" />
 
         <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon ArrowExportLtr24}">

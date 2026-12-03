@@ -35,6 +35,8 @@ Download **MonitorFusion-Setup-x.y.z.exe** from the [latest release](https://git
 | **Triggers** | Rules that run steps on their own: when a window opens, becomes active, is minimized, maximized, restored or closes, a program starts or exits, the displays change, a display profile is applied, the PC wakes, is idle or used again, the desktop is locked or unlocked, or on a timer. Steps include moving windows to a monitor, part, zone or exact position, maximizing, keeping on top, see-through, applying a display profile, switching the sound output, restoring icons or a window layout, notifications and running programs. |
 | **Alt+Tab per monitor** | Optional: Alt+Tab lists only the windows of the monitor with the mouse (or the active window), with live previews. Parts of a split monitor can count as monitors. Windows' own switcher stays on Ctrl+Alt+Tab and Win+Tab. |
 | **Remote control** | Optional: control MonitorFusion from a phone's browser on the home network, signed in with a PIN: sound output, display profiles, window layouts, desktop icons, triggers, focus mode, monitors off, lock the PC. No app to install. |
+| **Updates** | Once a day MonitorFusion asks GitHub for a newer release; it is installed from the tray or Settings (download checked against GitHub's SHA-256). |
+| **Windows tweaks** | The full right-click menu on Windows 11, and skipping the lock screen (Windows Pro, asks for administrator approval). |
 | **Window tools** | Shortcuts for the active window: always on top, see-through, hide to the notification area, roll up to the title bar, live mirror. Optional frame around the active window and a size readout while moving; dialogs that open on another monitor move onto their window. |
 | **Sound output** | Switch the default sound output from the tray or with **Ctrl+Alt+Win+A**. |
 | **Zone hotkeys** | **Ctrl+Alt+Win+arrows** move the active window to the neighbouring zone, across monitors. |
@@ -111,6 +113,7 @@ MonitorFusion.App    — WPF application (WPF-UI Fluent controls), tray icon, ov
 | `MarginService` | Monitor margins, registered as desktop toolbars so Windows shrinks the work area |
 | `CursorService` / `CursorRouter` | Pointer crossing between monitors (low-level mouse hook), wrap-around, cursor lock |
 | `DesktopIconService` / `DesktopIconWatcher` | Desktop icon positions through the shell view; per-display-setup restore |
+| `UpdateService` / `WindowsTweaks` | Update check and install from GitHub releases; Windows tweaks |
 | `RemoteControlService` | Remote control: small HTTP server for the home network (PIN sign-in, rate-limited), page in `Assets/remote.html` |
 | `DisplayTopology` / `MonitorPower` | Turning monitors off and on, choosing the main monitor (SetDisplayConfig) |
 | `TriggerService` | Trigger rules: WinEvent hook, process poll, system events; runs the steps |
