@@ -3,6 +3,7 @@ using System.Threading;
 using System.Windows;
 using MonitorFusion.App.Services;
 using MonitorFusion.Core.Services;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Models;
 
 namespace MonitorFusion.App;
@@ -64,10 +65,8 @@ public partial class App : Application
             var logPath = Path.Combine(LogDir, "crash.log");
             WriteCrashLog("crash.log", args.Exception.ToString());
             MessageBox.Show(
-                $"MonitorFusion encountered an unexpected error and needs to close.\n\n" +
-                $"{args.Exception.Message}\n\n" +
-                $"A crash log has been saved to:\n{logPath}",
-                "MonitorFusion: unexpected error",
+                Loc.F("MonitorFusion encountered an unexpected error and needs to close.\n\n{0}\n\nA crash log has been saved to:\n{1}", args.Exception.Message, logPath),
+                Loc.T("MonitorFusion: unexpected error"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
             Shutdown();
@@ -117,6 +116,18 @@ public partial class App : Application
 
         // Initialize services
         SettingsService = new SettingsService();
+
+        // Interface language first, so every text built from here on is translated.
+        Loc.SetLanguage(Environment.GetEnvironmentVariable("MONITORFUSION_LANGUAGE") ?? SettingsService.Load().General.Language);
+        Loc.CollectMissing = Environment.GetEnvironmentVariable("MONITORFUSION_LOC_MISSING") is { Length: > 0 };
+        if (Loc.CollectMissing)
+        {
+            var missingTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+            missingTimer.Tick += (_, _) => WriteMissingTranslations();
+            missingTimer.Start();
+        }
+        LocUi.Install();
+
         MonitorService = new MonitorDetectionService();
         WallpaperService = new WallpaperService(MonitorService, new WicImageProcessor());
         WindowService = new WindowManagementService(MonitorService);
@@ -256,6 +267,15 @@ public partial class App : Application
         }
     }
 
+    /// <summary>For translators: texts shown without a translation, written to the log folder on exit.</summary>
+    internal static void WriteMissingTranslations()
+    {
+        if (!Loc.CollectMissing) return;
+        string[] lines;
+        lock (Loc.Missing) lines = Loc.Missing.OrderBy(s => s, StringComparer.Ordinal).ToArray();
+        WriteCrashLog($"missing-{Loc.Current}.txt", string.Join(Environment.NewLine, lines));
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
         WindowService?.StopBackgroundServices();
@@ -276,6 +296,7 @@ public partial class App : Application
         TrayHideService?.Dispose();   // hidden windows come back
         WindowTools.RestoreAll();     // no window stays see-through or rolled up
         _activateEvent?.Dispose();
+        WriteMissingTranslations();
         if (_ownsMutex) _singleInstanceMutex?.ReleaseMutex();
         _singleInstanceMutex?.Dispose();
         base.OnExit(e);

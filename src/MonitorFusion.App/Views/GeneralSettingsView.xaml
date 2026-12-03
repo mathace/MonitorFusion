@@ -5,7 +5,19 @@
     <StackPanel>
         <ui:InfoBar x:Name="StatusBar" IsOpen="False" IsClosable="True" Severity="Success" Margin="0,0,0,12" />
 
-        <TextBlock Style="{StaticResource SectionHeaderText}" Text="Startup" Margin="0,0,0,8" />
+        <TextBlock Style="{StaticResource SectionHeaderText}" Text="Language" Margin="0,0,0,8" />
+
+        <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon LocalLanguage24}">
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Text="Interface language" Style="{StaticResource BodyTextBlockStyle}" />
+                    <TextBlock Text="Takes effect when MonitorFusion restarts" Style="{StaticResource SecondaryText}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ComboBox x:Name="LanguageCombo" MinWidth="220" SelectionChanged="Language_Changed" />
+        </ui:CardControl>
+
+        <TextBlock Style="{StaticResource SectionHeaderText}" Text="Startup" />
 
         <ui:CardControl Margin="{StaticResource CardSpacing}" Icon="{ui:SymbolIcon Power24}">
             <ui:CardControl.Header>

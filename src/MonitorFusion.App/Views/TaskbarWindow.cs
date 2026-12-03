@@ -9,6 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MonitorFusion.App.Services;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Models;
 
 namespace MonitorFusion.App.Views;
@@ -51,7 +52,7 @@ public sealed class TaskbarWindow : Window
         _vertical = settings.Position is "Left" or "Right";
         _scale = PhysicalPlacement.Scale(monitor);
 
-        Title = "MonitorFusion taskbar";
+        Title = Loc.T("MonitorFusion taskbar");
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
@@ -98,7 +99,7 @@ public sealed class TaskbarWindow : Window
 
         if (_settings.ShowStartButton)
         {
-            var start = MakeButton(StartGlyph(), "Start");
+            var start = MakeButton(StartGlyph(), Loc.T("Start"));
             start.Click += (_, _) => PressWinKey();
             DockPanel.SetDock(start, _vertical ? Dock.Top : Dock.Left);
             dock.Children.Add(start);
@@ -125,7 +126,7 @@ public sealed class TaskbarWindow : Window
             {
                 Width = _vertical ? double.NaN : 8, Height = _vertical ? 8 : double.NaN,
                 Background = Brushes.Transparent, BorderThickness = new Thickness(1, 0, 0, 0), Focusable = false,
-                ToolTip = "Show the desktop on this monitor", Cursor = Cursors.Hand,
+                ToolTip = Loc.T("Show the desktop on this monitor"), Cursor = Cursors.Hand,
             };
             strip.SetResourceReference(BorderBrushProperty, "CardStrokeColorDefaultBrush");
             strip.Click += (_, _) => ToggleShowDesktop();
@@ -293,17 +294,17 @@ public sealed class TaskbarWindow : Window
 
         if (File.Exists(group.Program))
         {
-            var open = new MenuItem { Header = "New window" };
+            var open = new MenuItem { Header = Loc.T("New window") };
             open.Click += (_, _) => Launch(group.Program);
             menu.Items.Add(open);
             bool pinned = _pinned.Contains(group.Program, StringComparer.OrdinalIgnoreCase);
-            var pin = new MenuItem { Header = pinned ? "Unpin from MonitorFusion taskbars" : "Pin to MonitorFusion taskbars" };
+            var pin = new MenuItem { Header = pinned ? Loc.T("Unpin from MonitorFusion taskbars") : Loc.T("Pin to MonitorFusion taskbars") };
             pin.Click += (_, _) => App.TaskbarService.TogglePin(group.Program);
             menu.Items.Add(pin);
         }
         if (group.Windows.Count > 0)
         {
-            var close = new MenuItem { Header = group.Windows.Count > 1 ? "Close all windows" : "Close window" };
+            var close = new MenuItem { Header = group.Windows.Count > 1 ? Loc.T("Close all windows") : Loc.T("Close window") };
             close.Click += (_, _) => { foreach (var w in group.Windows) PostMessage(w.Handle, WM_CLOSE, IntPtr.Zero, IntPtr.Zero); };
             menu.Items.Add(close);
         }

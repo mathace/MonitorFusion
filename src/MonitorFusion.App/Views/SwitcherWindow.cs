@@ -1,3 +1,4 @@
+using MonitorFusion.Core;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -67,7 +68,7 @@ internal sealed class SwitcherWindow : Window
         {
             root.Children.Add(new TextBlock
             {
-                Text = "No windows on this monitor",
+                Text = Loc.T("No windows on this monitor"),
                 Margin = new Thickness(24, 14, 24, 14),
                 FontSize = 15,
                 Foreground = Brush("TextFillColorSecondaryBrush"),
@@ -108,7 +109,7 @@ internal sealed class SwitcherWindow : Window
             if (item.Minimized)
                 slot.Child = new TextBlock
                 {
-                    Text = "Minimized",
+                    Text = Loc.T("Minimized"),
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center,
                     Foreground = Brush("TextFillColorTertiaryBrush"),

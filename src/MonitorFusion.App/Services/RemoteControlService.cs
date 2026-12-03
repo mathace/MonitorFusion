@@ -1,3 +1,4 @@
+using MonitorFusion.Core;
 using System.IO;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -65,7 +66,7 @@ internal sealed class RemoteControlService : IDisposable
         {
             _listener = null;
             LastError = ex is SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse }
-                ? $"Port {settings.Port} is already used by another program. Choose another port."
+                ? Loc.F("Port {0} is already used by another program. Choose another port.", settings.Port)
                 : ex.Message;
         }
     }

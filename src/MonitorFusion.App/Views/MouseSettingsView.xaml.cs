@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Services;
 
 namespace MonitorFusion.App.Views;
@@ -22,7 +23,7 @@ public partial class MouseSettingsView : UserControl
         var binding = all.Hotkeys.Bindings.FirstOrDefault(b => b.Action == "ToggleCursorLock");
         LockShortcutText.Text = binding != null && binding.Enabled && !string.IsNullOrEmpty(binding.Key)
             ? $"{binding.Modifiers}+{binding.Key}"
-            : "Set a shortcut on the Hotkeys page";
+            : Loc.T("Set a shortcut on the Hotkeys page");
 
         UpdateDescription(settings.EdgeCrossing);
         _loading = false;
@@ -43,8 +44,8 @@ public partial class MouseSettingsView : UserControl
 
     private void UpdateDescription(EdgeCrossingMode mode) => CrossingDescription.Text = mode switch
     {
-        EdgeCrossingMode.Jump => "Where a neighbouring monitor is shorter, the pointer goes across to its nearest point instead of stopping at the edge",
-        EdgeCrossingMode.Scale => "Monitors of different heights line up top to top and bottom to bottom, so the pointer keeps its relative height",
-        _ => "The pointer stops wherever a monitor has no neighbour",
+        EdgeCrossingMode.Jump => Loc.T("Where a neighbouring monitor is shorter, the pointer goes across to its nearest point instead of stopping at the edge"),
+        EdgeCrossingMode.Scale => Loc.T("Monitors of different heights line up top to top and bottom to bottom, so the pointer keeps its relative height"),
+        _ => Loc.T("The pointer stops wherever a monitor has no neighbour"),
     };
 }

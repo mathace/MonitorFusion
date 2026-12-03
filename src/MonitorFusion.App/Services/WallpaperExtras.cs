@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Models;
 
 namespace MonitorFusion.App.Services;
@@ -241,7 +242,7 @@ internal static class WallpaperExtras
         if (Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString", null) is string cpu)
             lines.Add(cpu.Trim());
         var memory = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
-        if (GlobalMemoryStatusEx(ref memory)) lines.Add($"{Math.Round(memory.ullTotalPhys / 1073741824.0)} GB memory");
+        if (GlobalMemoryStatusEx(ref memory)) lines.Add(Loc.F("{0} GB memory", Math.Round(memory.ullTotalPhys / 1073741824.0)));
         var ip = NetworkInterface.GetAllNetworkInterfaces()
             .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
             .SelectMany(n => n.GetIPProperties().UnicastAddresses)
@@ -249,7 +250,7 @@ internal static class WallpaperExtras
             .Select(a => a.Address.ToString()).FirstOrDefault();
         if (ip != null) lines.Add(ip);
         var up = TimeSpan.FromMilliseconds(Environment.TickCount64);
-        lines.Add($"Up {(up.Days > 0 ? $"{up.Days} d " : "")}{up.Hours} h");
+        lines.Add(up.Days > 0 ? Loc.F("Up {0} d {1} h", up.Days, up.Hours) : Loc.F("Up {0} h", up.Hours));
         return string.Join("\n", lines);
     }
 

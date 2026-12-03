@@ -22,4 +22,9 @@
     <AdditionalFiles Include="NativeMethods.txt" />
   </ItemGroup>
 
+  <!-- UI translations, keyed by the English text (see Loc.cs) -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\*.json" />
+  </ItemGroup>
+
 </Project>

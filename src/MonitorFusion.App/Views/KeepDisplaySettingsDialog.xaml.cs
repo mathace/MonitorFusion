@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using MonitorFusion.Core;
 using Wpf.Ui.Controls;
 
 namespace MonitorFusion.App.Views;
@@ -32,7 +33,9 @@ public partial class KeepDisplaySettingsDialog : FluentWindow
     }
 
     private void UpdateCountdown()
-        => CountdownText.Text = $"Reverting to the previous settings in {_secondsLeft} second{(_secondsLeft == 1 ? "" : "s")}.";
+        => CountdownText.Text = _secondsLeft == 1
+            ? Loc.F("Reverting to the previous settings in {0} second.", _secondsLeft)
+            : Loc.F("Reverting to the previous settings in {0} seconds.", _secondsLeft);
 
     private void Keep_Click(object sender, RoutedEventArgs e) { _timer.Stop(); DialogResult = true; }
 

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Models;
 using MonitorFusion.Core.Services;
 using Wpf.Ui.Controls;
@@ -34,7 +35,7 @@ public partial class DesktopIconsView : UserControl
         var layout = DesktopIconService.Capture(name);
         if (layout == null)
         {
-            ShowStatus("Could not read the desktop", "The desktop icons are not available right now. Try again in a moment.", InfoBarSeverity.Error);
+            ShowStatus(Loc.T("Could not read the desktop"), Loc.T("The desktop icons are not available right now. Try again in a moment."), InfoBarSeverity.Error);
             return;
         }
 
@@ -44,21 +45,21 @@ public partial class DesktopIconsView : UserControl
         App.SettingsService.Save(all);
         NameBox.Text = string.Empty;
         RefreshList();
-        ShowStatus("Arrangement saved", $"{layout.Icons.Count} icons saved as “{name}”.", InfoBarSeverity.Success);
+        ShowStatus(Loc.T("Arrangement saved"), Loc.F("{0} icons saved as “{1}”.", layout.Icons.Count, name), InfoBarSeverity.Success);
     }
 
     private void Restore(DesktopIconLayout layout)
     {
         var result = DesktopIconService.Restore(layout);
         if (result.AutoArrange)
-            ShowStatus("Auto arrange is on", "Windows is arranging the icons itself. Right-click the desktop › View and turn off “Auto arrange icons”, then try again.", InfoBarSeverity.Warning);
+            ShowStatus(Loc.T("Auto arrange is on"), Loc.T("Windows is arranging the icons itself. Right-click the desktop › View and turn off “Auto arrange icons”, then try again."), InfoBarSeverity.Warning);
         else if (!result.Done)
-            ShowStatus("Could not move the icons", "The desktop icons are not available right now. Try again in a moment.", InfoBarSeverity.Error);
+            ShowStatus(Loc.T("Could not move the icons"), Loc.T("The desktop icons are not available right now. Try again in a moment."), InfoBarSeverity.Error);
         else
-            ShowStatus("Arrangement restored",
+            ShowStatus(Loc.T("Arrangement restored"),
                 result.Missing > 0
-                    ? $"{result.Moved} icons moved. {result.Missing} saved icons are no longer on the desktop."
-                    : result.Moved == 0 ? "Every icon was already in place." : $"{result.Moved} icons moved.",
+                    ? Loc.F("{0} icons moved. {1} saved icons are no longer on the desktop.", result.Moved, result.Missing)
+                    : result.Moved == 0 ? Loc.T("Every icon was already in place.") : Loc.F("{0} icons moved.", result.Moved),
                 InfoBarSeverity.Success);
     }
 
@@ -81,18 +82,18 @@ public partial class DesktopIconsView : UserControl
             header.Children.Add(new System.Windows.Controls.TextBlock { Text = layout.Name, Style = (Style)FindResource("BodyTextBlockStyle") });
             header.Children.Add(new System.Windows.Controls.TextBlock
             {
-                Text = $"{layout.Icons.Count} icons · saved {layout.SavedAt:g}",
+                Text = Loc.F("{0} icons · saved {1:g}", layout.Icons.Count, layout.SavedAt),
                 Style = (Style)FindResource("SecondaryText"),
             });
 
-            var restore = new Wpf.Ui.Controls.Button { Content = "Restore", MinWidth = 96 };
+            var restore = new Wpf.Ui.Controls.Button { Content = Loc.T("Restore"), MinWidth = 96 };
             restore.Click += (_, _) => Restore(layout);
             var delete = new Wpf.Ui.Controls.Button
             {
                 Appearance = ControlAppearance.Transparent,
                 Icon = new SymbolIcon(SymbolRegular.Delete24),
                 Margin = new Thickness(8, 0, 0, 0),
-                ToolTip = "Delete",
+                ToolTip = Loc.T("Delete"),
             };
             delete.Click += (_, _) => Delete(layout);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };

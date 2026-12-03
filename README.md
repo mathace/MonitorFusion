@@ -54,6 +54,8 @@ Download **MonitorFusion-Setup-x.y.z.exe** from the [latest release](https://git
 
 Everything follows the Windows light/dark theme and accent colour, and works correctly when monitors use different scaling.
 
+The interface is in English by default and can be switched to Hungarian (Magyar) in Settings › Language. Translations live in `src/MonitorFusion.Core/Resources/<language>.json`, keyed by the English text; start MonitorFusion with `MONITORFUSION_LANGUAGE=hu` and `MONITORFUSION_LOC_MISSING=1` to try a language and get a list of untranslated texts in `%APPDATA%\MonitorFusion\logs`.
+
 ### Default hotkeys
 
 | Action | Shortcut |

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Models;
 using MonitorFusion.Core.Services;
 using Wpf.Ui.Controls;
@@ -16,16 +17,16 @@ public partial class ZoneLayoutEditorView : UserControl
     /// <summary>Templates offered in the picker, in display order.</summary>
     private static readonly (string Tag, string Label)[] Templates =
     {
-        ("HalvesH",       "Two columns"),
-        ("ThirdsH",       "Three columns"),
-        ("FourCols",      "Four columns"),
-        ("Ultrawide",     "Focus centre"),
-        ("MainSide",      "Main + side"),
-        ("CenterStacked", "Centre + stacked sides"),
-        ("Grid3x2",       "Grid 3 × 2"),
-        ("Quadrants",     "Grid 2 × 2"),
-        ("HalvesV",       "Two rows"),
-        ("ThirdsV",       "Three rows"),
+        ("HalvesH",       Loc.T("Two columns")),
+        ("ThirdsH",       Loc.T("Three columns")),
+        ("FourCols",      Loc.T("Four columns")),
+        ("Ultrawide",     Loc.T("Focus centre")),
+        ("MainSide",      Loc.T("Main + side")),
+        ("CenterStacked", Loc.T("Centre + stacked sides")),
+        ("Grid3x2",       Loc.T("Grid 3 × 2")),
+        ("Quadrants",     Loc.T("Grid 2 × 2")),
+        ("HalvesV",       Loc.T("Two rows")),
+        ("ThirdsV",       Loc.T("Three rows")),
     };
 
     /// <summary>The system accent colour (zones are drawn in it, like FancyZones).</summary>
@@ -90,7 +91,9 @@ public partial class ZoneLayoutEditorView : UserControl
         {
             var item = new ComboBoxItem
             {
-                Content = $"{m.DisplayNumber}  {m.FriendlyName}  ·  {m.Width} × {m.Height}{(m.IsPrimary ? "  ·  primary" : "")}",
+                Content = m.IsPrimary
+                    ? Loc.F("{0}  {1}  ·  {2} × {3}  ·  primary", m.DisplayNumber, m.FriendlyName, m.Width, m.Height)
+                    : $"{m.DisplayNumber}  {m.FriendlyName}  ·  {m.Width} × {m.Height}",
                 Tag     = m
             };
             MonitorCombo.Items.Add(item);
@@ -220,7 +223,7 @@ public partial class ZoneLayoutEditorView : UserControl
         {
             Appearance = ControlAppearance.Transparent,
             Icon = new SymbolIcon { Symbol = SymbolRegular.Delete24 },
-            ToolTip = "Remove zone",
+            ToolTip = Loc.T("Remove zone"),
             Margin = new Thickness(4, 0, 0, 0),
             HorizontalAlignment = HorizontalAlignment.Right,
         };
@@ -282,7 +285,7 @@ public partial class ZoneLayoutEditorView : UserControl
         {
             var hint = new TextBlock
             {
-                Text = "No zones yet. Pick a template below or add a zone.",
+                Text = Loc.T("No zones yet. Pick a template below or add a zone."),
                 Width = previewW, TextAlignment = TextAlignment.Center,
             };
             hint.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
@@ -416,8 +419,9 @@ public partial class ZoneLayoutEditorView : UserControl
         _ => new List<ZoneDefinition>()
     };
 
+    // New zones get their names in the interface language; they are the user's to rename.
     private static ZoneDefinition Z(string name, double l, double t, double w, double h) =>
-        new() { Name = name, LeftPct = l, TopPct = t, WidthPct = w, HeightPct = h };
+        new() { Name = Loc.T(name), LeftPct = l, TopPct = t, WidthPct = w, HeightPct = h };
 
     // ── Event handlers ─────────────────────────────────────────────────────────
 
@@ -445,7 +449,7 @@ public partial class ZoneLayoutEditorView : UserControl
         if (_selectedMonitor == null) return;
         _currentZones.Add(new ZoneDefinition
         {
-            Name = $"Zone {_currentZones.Count + 1}",
+            Name = Loc.F("Zone {0}", _currentZones.Count + 1),
             LeftPct = 0, TopPct = 0, WidthPct = 0.5, HeightPct = 0.5
         });
         RebuildZoneList();
@@ -471,8 +475,8 @@ public partial class ZoneLayoutEditorView : UserControl
     private void UpdateSpanHint()
     {
         string trigger = (TriggerCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "None";
-        SpanHintText.Text = $"While dragging, hold {ZoneSettings.SpanKeyFor(trigger)} and move across zones; " +
-                            "the window fills all of them when you let go.";
+        SpanHintText.Text = Loc.F("While dragging, hold {0} and move across zones; the window fills all of them when you let go.",
+                                  ZoneSettings.SpanKeyFor(trigger));
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -484,10 +488,10 @@ public partial class ZoneLayoutEditorView : UserControl
 
         App.ZoneService.ReloadSettings();
 
-        StatusBar.Title = "Layout saved";
+        StatusBar.Title = Loc.T("Layout saved");
         StatusBar.Message = _currentZones.Count == 0
-            ? $"{_selectedMonitor.FriendlyName} has no zones now."
-            : $"{_currentZones.Count} zones on {_selectedMonitor.FriendlyName}. Drag a window to try them.";
+            ? Loc.F("{0} has no zones now.", _selectedMonitor.FriendlyName)
+            : Loc.F("{0} zones on {1}. Drag a window to try them.", _currentZones.Count, _selectedMonitor.FriendlyName);
         StatusBar.IsOpen = true;
     }
 

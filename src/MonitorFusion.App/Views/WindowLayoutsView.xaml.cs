@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Linq;
+using MonitorFusion.Core;
 
 namespace MonitorFusion.App.Views;
 
@@ -19,9 +20,9 @@ public partial class WindowLayoutsView : UserControl
     {
         _loading = true;
         AutoRestoreCheck.IsChecked = App.SettingsService.Load().DisplayRestore.Enabled;
-        AutoRestoreLogHint.Text = "Activity log: " + System.IO.Path.Combine(
+        AutoRestoreLogHint.Text = Loc.F("Activity log: {0}", System.IO.Path.Combine(
             System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData),
-            "MonitorFusion", "logs", "display-restore.log");
+            "MonitorFusion", "logs", "display-restore.log"));
         _loading = false;
     }
 
@@ -40,7 +41,7 @@ public partial class WindowLayoutsView : UserControl
         var viewModels = settings.WindowProfiles.Select(p => new LayoutViewModel
         {
             Name = p.Name,
-            WindowCount = p.Windows.Count == 1 ? "1 window" : $"{p.Windows.Count} windows"
+            WindowCount = p.Windows.Count == 1 ? Loc.T("1 window") : Loc.F("{0} windows", p.Windows.Count)
         }).OrderBy(x => x.Name).ToList();
 
         LayoutsList.ItemsSource = viewModels;
@@ -58,8 +59,8 @@ public partial class WindowLayoutsView : UserControl
                 if (Window.GetWindow(this) is MainWindow mainWindow)
                 {
                     mainWindow.TrayIcon.ShowBalloonTip(
-                        "Restoring Layout...",
-                        $"Applying '{profile.Name}'.",
+                        Loc.T("Restoring Layout..."),
+                        Loc.F("Applying '{0}'.", profile.Name),
                         Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info);
                 }
 
@@ -72,7 +73,7 @@ public partial class WindowLayoutsView : UserControl
     {
         if (sender is Button btn && btn.Tag is string name)
         {
-            if (await Services.Dialogs.ConfirmAsync("Delete layout", $"Delete the saved layout '{name}'?", "Delete"))
+            if (await Services.Dialogs.ConfirmAsync(Loc.T("Delete layout"), Loc.F("Delete the saved layout '{0}'?", name), Loc.T("Delete")))
             {
                 var settings = App.SettingsService.Load();
                 settings.WindowProfiles.RemoveAll(p => p.Name == name);

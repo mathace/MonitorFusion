@@ -1,3 +1,4 @@
+using MonitorFusion.Core;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -37,8 +38,10 @@ public partial class MonitorProfileSettingsView : UserControl
 
         int count = _monitors.Count;
         MonitorCountLabel.Text = count == 0
-            ? "No displays detected."
-            : $"{count} display{(count == 1 ? "" : "s")} connected. Changes here are applied through Windows, exactly like in Display settings.";
+            ? Loc.T("No displays detected.")
+            : count == 1
+                ? Loc.F("{0} display connected. Changes here are applied through Windows, exactly like in Display settings.", count)
+                : Loc.F("{0} displays connected. Changes here are applied through Windows, exactly like in Display settings.", count);
 
         BuildMonitorCards(_monitors, settings.MonitorNicknames);
         LoadProfiles();
@@ -69,10 +72,10 @@ public partial class MonitorProfileSettingsView : UserControl
 
     private static string OrientationName(int o) => o switch
     {
-        1 => "Portrait",
-        2 => "Landscape (flipped)",
-        3 => "Portrait (flipped)",
-        _ => "Landscape",
+        1 => Loc.T("Portrait"),
+        2 => Loc.T("Landscape (flipped)"),
+        3 => Loc.T("Portrait (flipped)"),
+        _ => Loc.T("Landscape"),
     };
 
     private static TextBlock Themed(TextBlock tb, string brushKey)
@@ -97,14 +100,14 @@ public partial class MonitorProfileSettingsView : UserControl
                 Margin = new Thickness(10, 0, 0, 0), Padding = new Thickness(6, 1, 6, 1),
                 CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1),
                 VerticalAlignment = VerticalAlignment.Center,
-                Child = Themed(new TextBlock { Text = "Primary", FontSize = 12 }, "TextFillColorSecondaryBrush"),
+                Child = Themed(new TextBlock { Text = Loc.T("Primary"), FontSize = 12 }, "TextFillColorSecondaryBrush"),
             };
             badge.SetResourceReference(Border.BackgroundProperty, "SubtleFillColorSecondaryBrush");
             badge.SetResourceReference(Border.BorderBrushProperty, "ControlStrokeColorDefaultBrush");
             titleRow.Children.Add(badge);
         }
 
-        string dpiText = monitor.DpiScale > 0 ? $"{monitor.DpiScale:0}% scale" : "scale unknown";
+        string dpiText = monitor.DpiScale > 0 ? Loc.F("{0:0}% scale", monitor.DpiScale) : Loc.T("scale unknown");
         var header = new StackPanel
         {
             Children =
@@ -136,9 +139,9 @@ public partial class MonitorProfileSettingsView : UserControl
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(Themed(new TextBlock { Text = label }, "TextFillColorPrimaryBrush"));
+        text.Children.Add(Themed(new TextBlock { Text = Loc.T(label) }, "TextFillColorPrimaryBrush"));
         if (description != null)
-            text.Children.Add(Themed(new TextBlock { Text = description, FontSize = 12, TextWrapping = TextWrapping.Wrap },
+            text.Children.Add(Themed(new TextBlock { Text = Loc.T(description), FontSize = 12, TextWrapping = TextWrapping.Wrap },
                 "TextFillColorSecondaryBrush"));
         row.Children.Add(text);
 
@@ -177,17 +180,17 @@ public partial class MonitorProfileSettingsView : UserControl
         // Orientation
         var orientCombo = new ComboBox { Width = 280 };
         foreach (var o in new[] { "Landscape", "Portrait", "Landscape (flipped)", "Portrait (flipped)" })
-            orientCombo.Items.Add(o);
+            orientCombo.Items.Add(Loc.T(o));
         orientCombo.SelectedIndex = Math.Clamp(monitor.Orientation, 0, 3);
         panel.Children.Add(SettingRow("Orientation", orientCombo));
 
         // Actions
-        var identifyBtn = new Wpf.Ui.Controls.Button { Content = "Identify", Tag = monitor.Index, Margin = new Thickness(0, 0, 8, 0) };
+        var identifyBtn = new Wpf.Ui.Controls.Button { Content = Loc.T("Identify"), Tag = monitor.Index, Margin = new Thickness(0, 0, 8, 0) };
         identifyBtn.Click += IdentifyMonitor_Click;
 
         var primaryBtn = new Wpf.Ui.Controls.Button
         {
-            Content = monitor.IsPrimary ? "Primary display" : "Make primary",
+            Content = monitor.IsPrimary ? Loc.T("Primary display") : Loc.T("Make primary"),
             IsEnabled = !monitor.IsPrimary,
             Margin = new Thickness(0, 0, 8, 0),
         };
@@ -196,11 +199,11 @@ public partial class MonitorProfileSettingsView : UserControl
             var (ok, msg) = App.MonitorProfileService.ApplyMonitorSettings(
                 monitor.DeviceId, monitor.Width, monitor.Height, monitor.RefreshRate,
                 monitor.Orientation, setPrimary: true);
-            if (ok) { Refresh(); ShowStatus("Primary display changed", $"{monitor.FriendlyName} is now the primary display."); }
-            else ShowStatus("Could not change the primary display", msg, InfoBarSeverity.Error);
+            if (ok) { Refresh(); ShowStatus(Loc.T("Primary display changed"), Loc.F("{0} is now the primary display.", monitor.FriendlyName)); }
+            else ShowStatus(Loc.T("Could not change the primary display"), msg, InfoBarSeverity.Error);
         };
 
-        var applyBtn = new Wpf.Ui.Controls.Button { Content = "Apply", Appearance = ControlAppearance.Primary, MinWidth = 96 };
+        var applyBtn = new Wpf.Ui.Controls.Button { Content = Loc.T("Apply"), Appearance = ControlAppearance.Primary, MinWidth = 96 };
         applyBtn.Click += (_, _) =>
         {
             int modeIdx = modeCombo.SelectedIndex;
@@ -210,8 +213,8 @@ public partial class MonitorProfileSettingsView : UserControl
             var (ok, msg) = App.MonitorProfileService.ApplyMonitorSettings(
                 monitor.DeviceId, mode.Width, mode.Height, mode.RefreshRate,
                 orientCombo.SelectedIndex, setPrimary: false);
-            if (ok) { ShowStatus("Display settings applied", $"{monitor.FriendlyName}: {mode.Width} × {mode.Height} at {mode.RefreshRate} Hz."); Refresh(); }
-            else ShowStatus("Could not apply the display settings", msg, InfoBarSeverity.Error);
+            if (ok) { ShowStatus(Loc.T("Display settings applied"), Loc.F("{0}: {1} × {2} at {3} Hz.", monitor.FriendlyName, mode.Width, mode.Height, mode.RefreshRate)); Refresh(); }
+            else ShowStatus(Loc.T("Could not apply the display settings"), msg, InfoBarSeverity.Error);
         };
 
         var actions = new StackPanel
@@ -273,11 +276,11 @@ public partial class MonitorProfileSettingsView : UserControl
             App.MonitorProfileService.SaveCurrentProfile(name);
             NewProfileNameBox.Text = string.Empty;
             LoadProfiles();
-            ShowStatus("Profile saved", $"'{name}' remembers the current setup of {_monitors.Count} display(s).");
+            ShowStatus(Loc.T("Profile saved"), Loc.F("'{0}' remembers the current setup of {1} display(s).", name, _monitors.Count));
         }
         catch (Exception ex)
         {
-            ShowStatus("Could not save the profile", ex.Message, InfoBarSeverity.Error);
+            ShowStatus(Loc.T("Could not save the profile"), ex.Message, InfoBarSeverity.Error);
         }
     }
 
@@ -292,14 +295,14 @@ public partial class MonitorProfileSettingsView : UserControl
         if (sender is not FrameworkElement { Tag: string profileName }) return;
 
         var (success, message) = App.MonitorProfileService.ApplyProfile(profileName);
-        if (success) { ShowStatus("Profile applied", $"'{profileName}' is active."); Refresh(); }
-        else ShowStatus("Could not apply the profile", message, InfoBarSeverity.Error);
+        if (success) { ShowStatus(Loc.T("Profile applied"), Loc.F("'{0}' is active.", profileName)); Refresh(); }
+        else ShowStatus(Loc.T("Could not apply the profile"), message, InfoBarSeverity.Error);
     }
 
     private async void DeleteProfile_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: string profileName }) return;
-        if (!await Dialogs.ConfirmAsync("Delete profile", $"Delete the display profile '{profileName}'?", "Delete")) return;
+        if (!await Dialogs.ConfirmAsync("Delete profile", Loc.F("Delete the display profile '{0}'?", profileName), "Delete")) return;
 
         App.MonitorProfileService.DeleteProfile(profileName);
         LoadProfiles();
@@ -311,8 +314,8 @@ public partial class MonitorProfileSettingsView : UserControl
         if (positions.Count == 0) return;
 
         var (ok, msg) = App.MonitorProfileService.ApplyMonitorPositions(positions);
-        if (ok) { ShowStatus("Arrangement applied", "Windows now uses the new display positions."); Refresh(); }
-        else ShowStatus("Could not apply the arrangement", msg, InfoBarSeverity.Error);
+        if (ok) { ShowStatus(Loc.T("Arrangement applied"), Loc.T("Windows now uses the new display positions.")); Refresh(); }
+        else ShowStatus(Loc.T("Could not apply the arrangement"), msg, InfoBarSeverity.Error);
     }
 }
 

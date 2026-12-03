@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MonitorFusion.App.Services;
+using MonitorFusion.Core;
 using MonitorFusion.Core.Models;
 
 namespace MonitorFusion.App.Views;
@@ -54,7 +55,7 @@ public partial class ZoneTaskbarWindow : Window
         _zone    = zone;
         _monitor = monitor;
 
-        ZoneNameLabel.Text = string.IsNullOrEmpty(zone.Name) ? "Zone" : zone.Name;
+        ZoneNameLabel.Text = string.IsNullOrEmpty(zone.Name) ? Loc.T("Zone") : zone.Name;
 
         // Position at bottom of zone (needs the window handle, so after creation/show)
         SourceInitialized += (_, _) => PositionWindow();
@@ -132,7 +133,7 @@ public partial class ZoneTaskbarWindow : Window
         {
             WindowPanel.Children.Add(new TextBlock
             {
-                Text = "Empty zone",
+                Text = Loc.T("Empty zone"),
                 Foreground = new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)),
                 FontSize = 11,
                 VerticalAlignment = VerticalAlignment.Center,

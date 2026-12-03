@@ -1,3 +1,4 @@
+using MonitorFusion.Core;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
@@ -22,7 +23,7 @@ public sealed class MirrorWindow : Window
     public MirrorWindow(IntPtr source)
     {
         _source = source;
-        Title = "Mirror: " + WindowTools.Title(source);
+        Title = Loc.F("Mirror: {0}", WindowTools.Title(source));
         Width = 640;
         Height = 400;
         Background = Brushes.Black;
@@ -32,9 +33,9 @@ public sealed class MirrorWindow : Window
         MouseDoubleClick += (_, e) => { if (e.ChangedButton == MouseButton.Left) SetForegroundWindow(_source); };
 
         var menu = new System.Windows.Controls.ContextMenu();
-        var top = new System.Windows.Controls.MenuItem { Header = "Always on top", IsCheckable = true };
+        var top = new System.Windows.Controls.MenuItem { Header = Loc.T("Always on top"), IsCheckable = true };
         top.Click += (_, _) => Topmost = top.IsChecked;
-        var close = new System.Windows.Controls.MenuItem { Header = "Close mirror" };
+        var close = new System.Windows.Controls.MenuItem { Header = Loc.T("Close mirror") };
         close.Click += (_, _) => Close();
         menu.Items.Add(top);
         menu.Items.Add(close);

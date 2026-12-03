@@ -1,3 +1,4 @@
+using MonitorFusion.Core;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -494,7 +495,7 @@ internal sealed class TriggerService : IDisposable
                 break;
             }
             case TriggerActionType.ShowNotification:
-                Notification?.Invoke("MonitorFusion", string.IsNullOrWhiteSpace(a.Text) ? "Trigger ran" : a.Text);
+                Notification?.Invoke("MonitorFusion", string.IsNullOrWhiteSpace(a.Text) ? Loc.T("Trigger ran") : a.Text);
                 break;
             case TriggerActionType.RunProgram:
                 if (!string.IsNullOrWhiteSpace(a.Text))
