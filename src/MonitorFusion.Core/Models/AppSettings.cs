@@ -36,6 +36,9 @@ public class AppSettings
     /// <summary>Monitors split into parts that maximized windows fill like separate screens.</summary>
     public MonitorSplitSettings Split { get; set; } = new();
 
+    /// <summary>Control MonitorFusion from a phone's browser on the home network.</summary>
+    public RemoteSettings Remote { get; set; } = new();
+
     /// <summary>Rules that run actions when windows open, displays change, the PC wakes, …</summary>
     public TriggerSettings Triggers { get; set; } = new();
 
@@ -71,6 +74,23 @@ public class DisplayRestoreSettings
     /// restored. Monitors can connect and disconnect several times while waking.
     /// </summary>
     public int SettleDelayMs { get; set; } = 2500;
+}
+
+public class RemoteSettings
+{
+    /// <summary>Serve the remote-control page on the local network. Off until the user turns it on.</summary>
+    public bool Enabled { get; set; }
+
+    public int Port { get; set; } = 8475;
+
+    /// <summary>Listen on this PC only (127.0.0.1), not the network. Not shown in the settings; used for testing.</summary>
+    public bool LocalOnly { get; set; }
+
+    /// <summary>Code a phone enters once to sign in.</summary>
+    public string Pin { get; set; } = string.Empty;
+
+    /// <summary>Random key the sign-in cookie is derived from; replaced with the PIN, which signs every phone out.</summary>
+    public string TokenKey { get; set; } = string.Empty;
 }
 
 public class WindowToolsSettings

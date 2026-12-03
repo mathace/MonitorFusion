@@ -34,6 +34,7 @@ public partial class MainWindow : FluentWindow
         new("layouts",   "Window layouts",    SymbolRegular.WindowApps24,         () => new WindowLayoutsView()),
         new("hotkeys",   "Hotkeys",           SymbolRegular.Keyboard24,           () => new HotkeySettingsView()),
         new("icons",     "Desktop icons",     SymbolRegular.Apps24,               () => new DesktopIconsView()),
+        new("remote",    "Remote control",    SymbolRegular.Phone24,              () => new RemoteControlView()),
         new("wallpaper", "Wallpaper",         SymbolRegular.Image24,              () => new WallpaperSettingsView()),
         new("taskbar",   "Taskbar",           SymbolRegular.TableBottomRow24,     () => new TaskbarSettingsView()),
         new("focus",     "Focus mode",        SymbolRegular.WeatherMoon24,        () => new FadingSettingsView()),

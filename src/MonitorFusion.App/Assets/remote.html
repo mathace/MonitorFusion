@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>MonitorFusion</title>
+<style>
+  :root {
+    --bg: #f3f3f3; --card: #ffffff; --line: #e5e5e5; --text: #1a1a1a; --muted: #616161;
+    --accent: #005fb8; --accent-text: #ffffff; --pressed: #ececec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #202020; --card: #2b2b2b; --line: #3a3a3a; --text: #f3f3f3; --muted: #a8a8a8;
+            --accent: #60cdff; --accent-text: #000000; --pressed: #333333; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+         padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 2px 16px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0; }
+  #pc { color: var(--muted); font-size: 13px; }
+  h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 22px 2px 6px; text-transform: none; }
+  .group { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .row { display: flex; align-items: center; justify-content: space-between; width: 100%;
+         padding: 14px 16px; border: 0; border-top: 1px solid var(--line); background: none;
+         color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .row:first-child { border-top: 0; }
+  .row:active { background: var(--pressed); }
+  .row .tick { color: var(--accent); font-weight: 600; }
+  .row .hint { color: var(--muted); font-size: 13px; }
+  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .quick button { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 6px;
+                  color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+  .quick button:active { background: var(--pressed); }
+  .quick button.on { border-color: var(--accent); color: var(--accent); }
+  .empty { color: var(--muted); padding: 14px 16px; font-size: 13px; }
+  #login { max-width: 360px; margin: 18vh auto 0; text-align: center; }
+  #login p { color: var(--muted); margin: 6px 0 22px; }
+  #pin { width: 100%; font: 600 28px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 10px; text-align: center;
+         padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; }
+  .primary { margin-top: 12px; width: 100%; padding: 13px; border: 0; border-radius: 8px;
+             background: var(--accent); color: var(--accent-text); font: 600 15px "Segoe UI", system-ui, sans-serif; }
+  #toast { position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); padding: 12px 14px;
+           border-radius: 8px; background: var(--text); color: var(--bg); font-size: 14px;
+           opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
+  #toast.show { opacity: 1; transform: none; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <h1>MonitorFusion</h1>
+  <p>Enter the PIN shown on the PC under Remote control.</p>
+  <input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+  <button class="primary" id="signin">Sign in</button>
+  <p id="loginError" style="color:#c42b1c;margin-top:14px"></p>
+</div>
+
+<main id="app" hidden>
+  <header><h1>MonitorFusion</h1><span id="pc"></span></header>
+
+  <div class="quick">
+    <button data-action="focus" id="focusBtn">Focus mode</button>
+    <button data-action="monitorsOff">Monitors off</button>
+    <button data-action="lock">Lock PC</button>
+  </div>
+
+  <h2>Sound output</h2>
+  <div class="group" id="outputs"></div>
+
+  <h2>Display profiles</h2>
+  <div class="group" id="profiles"></div>
+
+  <h2>Window layouts</h2>
+  <div class="group" id="layouts"></div>
+
+  <h2>Desktop icons</h2>
+  <div class="group" id="icons"></div>
+
+  <h2>Triggers</h2>
+  <div class="group" id="triggers"></div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  if (res.status === 401 && path !== '/api/login') { showLogin(); throw new Error('signed out'); }
+  return res.json();
+}
+
+function toast(text) {
+  const t = $('toast'); t.textContent = text; t.classList.add('show');
+  clearTimeout(t.timer); t.timer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function rows(el, items, makeRow) {
+  el.replaceChildren();
+  if (!items.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'None saved yet'; el.append(e); return; }
+  for (const item of items) el.append(makeRow(item));
+}
+
+function row(label, onTap, right) {
+  const b = document.createElement('button'); b.className = 'row';
+  const l = document.createElement('span'); l.textContent = label; b.append(l);
+  if (right) b.append(right);
+  b.addEventListener('click', onTap);
+  return b;
+}
+
+function hint(text, cls) { const s = document.createElement('span'); s.className = cls || 'hint'; s.textContent = text; return s; }
+
+async function act(action, id) {
+  try { const r = await api('/api/action', { action, id: id || '' }); toast(r.message); await load(); }
+  catch (e) { if (e.message !== 'signed out') toast('The PC did not answer.'); }
+}
+
+async function load() {
+  const s = await api('/api/state');
+  $('pc').textContent = s.pc;
+  $('focusBtn').classList.toggle('on', s.focus);
+  rows($('outputs'), s.outputs, o => row(o.name, () => act('sound', o.id), o.current ? hint('✓', 'tick') : null));
+  rows($('profiles'), s.profiles, p => row(p, () => act('profile', p), hint('Apply')));
+  rows($('layouts'), s.layouts, p => row(p, () => act('layout', p), hint('Restore')));
+  rows($('icons'), s.icons, p => row(p, () => act('icons', p), hint('Restore')));
+  rows($('triggers'), s.triggers, t => row(t.name, () => act('trigger', t.id), hint('Run')));
+  $('login').hidden = true; $('app').hidden = false;
+}
+
+function showLogin() { $('app').hidden = true; $('login').hidden = false; $('pin').focus(); }
+
+async function signIn() {
+  const r = await api('/api/login', { pin: $('pin').value.trim() });
+  if (r.ok) { $('loginError').textContent = ''; $('pin').value = ''; load(); }
+  else $('loginError').textContent = r.message || 'Wrong PIN.';
+}
+
+$('signin').addEventListener('click', signIn);
+$('pin').addEventListener('keydown', e => { if (e.key === 'Enter') signIn(); });
+document.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', () => act(b.dataset.action)));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden) load().catch(() => {}); });
+load().catch(() => {});
+</script>
+</body>
+</html>

@@ -39,6 +39,7 @@ public partial class App : Application
     internal static WindowWatcher WindowWatcher { get; private set; } = null!;
     internal static TriggerService TriggerService { get; private set; } = null!;
     internal static AltTabService AltTabService { get; private set; } = null!;
+    internal static RemoteControlService RemoteControlService { get; private set; } = null!;
 
     // Shared log directory used by crash handlers (created on first use)
     private static string LogDir =>
@@ -165,6 +166,8 @@ public partial class App : Application
         WindowWatcher.Configure(settings.WindowTools);
         AltTabService = new AltTabService(MonitorService);
         AltTabService.Configure(settings.WindowTools);
+        RemoteControlService = new RemoteControlService(SettingsService);
+        RemoteControlService.Configure();
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(() =>
         {
             MarginService.Apply();
@@ -254,6 +257,7 @@ public partial class App : Application
         WindowWatcher?.Dispose();
         TriggerService?.Dispose();
         AltTabService?.Dispose();
+        RemoteControlService?.Dispose();
         TrayHideService?.Dispose();   // hidden windows come back
         WindowTools.RestoreAll();     // no window stays see-through or rolled up
         _activateEvent?.Dispose();
