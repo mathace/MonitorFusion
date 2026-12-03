@@ -32,7 +32,7 @@ Download **MonitorFusion-Setup-x.y.z.exe** from the [latest release](https://git
 | **Monitor margins** | Keep space free along any monitor edge, like the taskbar does: maximized windows, zones and parts stay clear of it. |
 | **Mouse between monitors** | The pointer never sticks where a shorter monitor ends (or monitors of different heights are matched proportionally). Optional wrap-around at the desktop ends, and **Ctrl+Alt+Win+L** locks the pointer inside the active window. |
 | **Desktop icons** | Keeps desktop icons in place: the arrangement of each display setup is remembered and put back after a resolution change. Arrangements can also be saved by name. |
-| **Triggers** | Rules that run steps on their own: when a window opens, becomes active, is minimized or closes, a program starts or exits, the displays change, a display profile is applied, the PC wakes, the desktop is locked or unlocked, or on a timer. Steps include moving windows to a monitor, part, zone or exact position, maximizing, keeping on top, see-through, applying a display profile, switching the sound output, restoring icons or a window layout, notifications and running programs. |
+| **Triggers** | Rules that run steps on their own: when a window opens, becomes active, is minimized, maximized, restored or closes, a program starts or exits, the displays change, a display profile is applied, the PC wakes, is idle or used again, the desktop is locked or unlocked, or on a timer. Steps include moving windows to a monitor, part, zone or exact position, maximizing, keeping on top, see-through, applying a display profile, switching the sound output, restoring icons or a window layout, notifications and running programs. |
 | **Alt+Tab per monitor** | Optional: Alt+Tab lists only the windows of the monitor with the mouse (or the active window), with live previews. Parts of a split monitor can count as monitors. Windows' own switcher stays on Ctrl+Alt+Tab and Win+Tab. |
 | **Remote control** | Optional: control MonitorFusion from a phone's browser on the home network, signed in with a PIN: sound output, display profiles, window layouts, desktop icons, triggers, focus mode, monitors off, lock the PC. No app to install. |
 | **Window tools** | Shortcuts for the active window: always on top, see-through, hide to the notification area, roll up to the title bar, live mirror. Optional frame around the active window and a size readout while moving; dialogs that open on another monitor move onto their window. |
@@ -40,11 +40,13 @@ Download **MonitorFusion-Setup-x.y.z.exe** from the [latest release](https://git
 | **Zone hotkeys** | **Ctrl+Alt+Win+arrows** move the active window to the neighbouring zone, across monitors. |
 | **Window restore after a monitor reconnects** | Remembers where windows are. When a monitor sleeps or is unplugged and Windows moves its windows away, they go back as soon as it returns. |
 | **Quick resolution switching** | Tray icon → Display: switch a monitor's mode (e.g. 7680 × 2160 ↔ 5120 × 1440) with a 15-second "keep these settings?" safety revert. |
+| **Monitors on/off, main monitor** | Tray icon → Display: turn a monitor off and on again without unplugging it, or make it the main monitor. Also available as trigger steps. |
+| **Live screen mirror** | Tray icon → Display → Mirror: a live copy of a whole monitor, one part of a split monitor or a dragged-out area, in a window you can put anywhere. |
 | **Display profiles** | Save and restore resolution, refresh rate, orientation and arrangement of every display, optionally together with a sound output, wallpaper profile and desktop icon arrangement. |
 | **Magnetic snapping** | Windows stick to monitor edges, the taskbar and neighbouring windows. |
 | **Window layouts** | Save all window positions and restore them from the tray or with a hotkey. |
 | **Per-monitor wallpapers** | A different picture per monitor, adjustments (brightness, blur, …) and rotation. |
-| **Taskbar and focus mode** | A taskbar on monitors without one; dim the monitors you are not using. |
+| **Taskbar and focus mode** | A taskbar on monitors without one; dim the monitors you are not using, or always the chosen ones, in any colour. |
 
 Everything follows the Windows light/dark theme and accent colour, and works correctly when monitors use different scaling.
 
@@ -110,6 +112,7 @@ MonitorFusion.App    — WPF application (WPF-UI Fluent controls), tray icon, ov
 | `CursorService` / `CursorRouter` | Pointer crossing between monitors (low-level mouse hook), wrap-around, cursor lock |
 | `DesktopIconService` / `DesktopIconWatcher` | Desktop icon positions through the shell view; per-display-setup restore |
 | `RemoteControlService` | Remote control: small HTTP server for the home network (PIN sign-in, rate-limited), page in `Assets/remote.html` |
+| `DisplayTopology` / `MonitorPower` | Turning monitors off and on, choosing the main monitor (SetDisplayConfig) |
 | `TriggerService` | Trigger rules: WinEvent hook, process poll, system events; runs the steps |
 | `WindowTools` / `TrayHideService` / `WindowWatcher` | Window tools; active-window frame, size readout, dialogs onto their parent |
 | `AudioDeviceService` | Sound outputs (Core Audio) and switching the default output |

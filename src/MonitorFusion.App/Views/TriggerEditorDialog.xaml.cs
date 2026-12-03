@@ -37,6 +37,8 @@ public partial class TriggerEditorDialog : FluentWindow
             ProfileCombo.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Name });
         ProfileCombo.SelectedItem = ProfileCombo.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == _rule.DisplayProfile) ?? ProfileCombo.Items[0];
         TimerBox.Text = _rule.TimerMinutes.ToString();
+        IdleBox.Text = _rule.IdleMinutes.ToString();
+        CommandLineBox.Text = _rule.CommandLine;
 
         ProcessBox.Text = _rule.ProcessName;
         TitleBox.Text = _rule.WindowTitle;
@@ -66,7 +68,8 @@ public partial class TriggerEditorDialog : FluentWindow
 
         ProfilePanel.Visibility = e == TriggerEvent.DisplayProfileApplied ? Visibility.Visible : Visibility.Collapsed;
         TimerPanel.Visibility = e == TriggerEvent.Timer ? Visibility.Visible : Visibility.Collapsed;
-        OnceCheck.Visibility = windowEvent && e != TriggerEvent.WindowOpened ? Visibility.Visible : Visibility.Collapsed;
+        IdlePanel.Visibility = e is TriggerEvent.SystemIdle or TriggerEvent.SystemActive ? Visibility.Visible : Visibility.Collapsed;
+        OnceCheck.Visibility = e is TriggerEvent.WindowFocused or TriggerEvent.WindowMinimized ? Visibility.Visible : Visibility.Collapsed;
 
         TitleLabel.Visibility = TitleBox.Visibility = ClassLabel.Visibility = ClassBox.Visibility =
             programEvent ? Visibility.Collapsed : Visibility.Visible;
@@ -182,7 +185,12 @@ public partial class TriggerEditorDialog : FluentWindow
         switch (a.Type)
         {
             case TriggerActionType.MoveToMonitor:
+            case TriggerActionType.TurnMonitorOff:
+            case TriggerActionType.MakeMainMonitor:
                 panel.Children.Add(MonitorPicker(a));
+                break;
+            case TriggerActionType.TurnMonitorOn:
+                panel.Children.Add(MonitorPicker(a, includeTurnedOff: true));
                 break;
             case TriggerActionType.MoveToPart:
                 panel.Children.Add(MonitorPicker(a));
@@ -240,14 +248,20 @@ public partial class TriggerEditorDialog : FluentWindow
         }
     }
 
-    private ComboBox MonitorPicker(TriggerAction a)
+    private ComboBox MonitorPicker(TriggerAction a, bool includeTurnedOff = false)
     {
         var combo = new ComboBox { MinWidth = 210, Margin = new Thickness(0, 0, 6, 4) };
         foreach (var m in _monitors)
-            combo.Items.Add(new ComboBoxItem { Content = $"{m.DisplayNumber}  {m.FriendlyName}", Tag = m });
-        combo.SelectedItem = combo.Items.Cast<ComboBoxItem>().FirstOrDefault(i => MonitorKey.For((MonitorInfo)i.Tag) == a.Monitor)
-                             ?? combo.Items.Cast<ComboBoxItem>().FirstOrDefault(i => ((MonitorInfo)i.Tag).IsPrimary);
-        void Store() { if (combo.SelectedItem is ComboBoxItem { Tag: MonitorInfo m }) { a.Monitor = MonitorKey.For(m); a.MonitorName = m.FriendlyName; } }
+            combo.Items.Add(new ComboBoxItem { Content = $"{m.DisplayNumber}  {m.FriendlyName}", Tag = (MonitorKey.For(m), m.FriendlyName, m.IsPrimary) });
+        if (includeTurnedOff)
+            foreach (var t in _settings.TurnedOffMonitors)
+                combo.Items.Add(new ComboBoxItem { Content = $"{t.Name} (turned off)", Tag = (string.IsNullOrEmpty(t.StableId) ? t.DeviceName : t.StableId, t.Name, false) });
+        var items = combo.Items.Cast<ComboBoxItem>().ToList();
+        combo.SelectedItem = items.FirstOrDefault(i => (((string, string, bool))i.Tag).Item1 == a.Monitor)
+                             ?? items.FirstOrDefault(i => (((string, string, bool))i.Tag).Item2 == a.MonitorName && a.MonitorName != "")
+                             ?? items.FirstOrDefault(i => (((string, string, bool))i.Tag).Item3)
+                             ?? items.FirstOrDefault();
+        void Store() { if (combo.SelectedItem is ComboBoxItem { Tag: ValueTuple<string, string, bool> m }) { a.Monitor = m.Item1; a.MonitorName = m.Item2; } }
         combo.SelectionChanged += (_, _) => Store();
         Store();
         return combo;
@@ -301,6 +315,8 @@ public partial class TriggerEditorDialog : FluentWindow
         _rule.WindowClass = programEvent ? string.Empty : ClassBox.Text.Trim();
         _rule.DisplayProfile = (ProfileCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? string.Empty;
         _rule.TimerMinutes = int.TryParse(TimerBox.Text.Trim(), out int m) ? Math.Clamp(m, 1, 1440) : 30;
+        _rule.IdleMinutes = int.TryParse(IdleBox.Text.Trim(), out int idle) ? Math.Clamp(idle, 1, 1440) : 10;
+        _rule.CommandLine = CommandLineBox.Text.Trim();
         _rule.OncePerWindow = OnceCheck.IsChecked == true;
     }
 

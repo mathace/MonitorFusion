@@ -17,6 +17,8 @@ public enum TriggerEvent
     WindowFocused,
     WindowMinimized,
     WindowClosed,
+    WindowMaximized,
+    WindowRestored,
     ProgramStarted,
     ProgramExited,
     DisplayChanged,
@@ -26,6 +28,8 @@ public enum TriggerEvent
     DesktopLocked,
     MonitorFusionStarted,
     Timer,
+    SystemIdle,
+    SystemActive,
 }
 
 public enum TriggerActionType
@@ -45,6 +49,9 @@ public enum TriggerActionType
     SetOpacity,
     HideToTray,
     Close,
+    TurnMonitorOff,
+    TurnMonitorOn,
+    MakeMainMonitor,
     ApplyDisplayProfile,
     SetSoundOutput,
     RestoreDesktopIcons,
@@ -75,6 +82,12 @@ public class TriggerRule
     /// <summary>For <see cref="TriggerEvent.Timer"/>: how often the rule runs.</summary>
     public int TimerMinutes { get; set; } = 30;
 
+    /// <summary>For <see cref="TriggerEvent.SystemIdle"/> and <see cref="TriggerEvent.SystemActive"/>: minutes without keyboard or mouse input.</summary>
+    public int IdleMinutes { get; set; } = 10;
+
+    /// <summary>Text the program's command line must contain (or match, with * or ?). Empty = any.</summary>
+    public string CommandLine { get; set; } = string.Empty;
+
     /// <summary>Window events: run at most once for each window (e.g. focus happens again and again).</summary>
     public bool OncePerWindow { get; set; } = true;
 
@@ -82,15 +95,18 @@ public class TriggerRule
 
     /// <summary>True for events that come with a window of their own.</summary>
     public static bool IsWindowEvent(TriggerEvent e)
-        => e is TriggerEvent.WindowOpened or TriggerEvent.WindowFocused or TriggerEvent.WindowMinimized or TriggerEvent.WindowClosed;
+        => e is TriggerEvent.WindowOpened or TriggerEvent.WindowFocused or TriggerEvent.WindowMinimized or TriggerEvent.WindowClosed
+            or TriggerEvent.WindowMaximized or TriggerEvent.WindowRestored;
 
     /// <summary>True when the rule names a program, title or class (so window actions have windows to act on).</summary>
     public bool HasWindowFilter
-        => !string.IsNullOrWhiteSpace(ProcessName) || !string.IsNullOrWhiteSpace(WindowTitle) || !string.IsNullOrWhiteSpace(WindowClass);
+        => !string.IsNullOrWhiteSpace(ProcessName) || !string.IsNullOrWhiteSpace(WindowTitle) || !string.IsNullOrWhiteSpace(WindowClass)
+           || !string.IsNullOrWhiteSpace(CommandLine);
 
     /// <summary>Whether a window with these properties passes the rule's filters.</summary>
-    public bool Matches(string processName, string title, string className)
-        => TextMatch.Name(ProcessName, processName) && TextMatch.Title(WindowTitle, title) && TextMatch.Name(WindowClass, className);
+    public bool Matches(string processName, string title, string className, Func<string>? commandLine = null)
+        => TextMatch.Name(ProcessName, processName) && TextMatch.Title(WindowTitle, title) && TextMatch.Name(WindowClass, className)
+           && (string.IsNullOrWhiteSpace(CommandLine) || TextMatch.Title(CommandLine, commandLine?.Invoke() ?? string.Empty));
 }
 
 public class TriggerAction

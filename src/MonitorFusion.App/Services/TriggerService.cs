@@ -24,11 +24,18 @@ internal sealed class TriggerService : IDisposable
     private readonly List<IntPtr> _hooks = new();
     private readonly int _ownProcessId = Environment.ProcessId;
 
-    private sealed record WindowInfo(string Process, string Title, string Class);
+    private sealed record WindowInfo(string Process, string Title, string Class, int Pid);
     private readonly Dictionary<IntPtr, WindowInfo> _windows = new();          // seen windows (Closed needs them afterwards)
     private readonly Dictionary<IntPtr, DateTime> _waitingForTitle = new();    // opened windows whose title may still change
     private readonly HashSet<(string Rule, IntPtr Window)> _done = new();      // "once per window"
     private readonly Dictionary<int, string> _processNames = new();
+    private readonly Dictionary<int, string> _commandLines = new();
+    private readonly HashSet<IntPtr> _zoomed = new();                           // for maximized / restored
+
+    private readonly DispatcherTimer _idlePoll;
+    private readonly HashSet<string> _idleFired = new();                        // idle rules that ran in this idle period
+    private readonly HashSet<string> _wentIdle = new();                         // "active again" rules armed by an idle period
+    private bool _watchLocation;
 
     private readonly DispatcherTimer _processPoll;
     private Dictionary<int, string> _processes = new();
@@ -47,6 +54,8 @@ internal sealed class TriggerService : IDisposable
         _processPoll.Tick += (_, _) => PollProcesses();
         _displaySettle = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _displaySettle.Tick += (_, _) => { _displaySettle.Stop(); Fire(TriggerEvent.DisplayChanged); };
+        _idlePoll = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _idlePoll.Tick += (_, _) => PollIdle();
     }
 
     /// <summary>Reads the rules again and sets up only the event sources they need.</summary>
@@ -56,8 +65,14 @@ internal sealed class TriggerService : IDisposable
         var active = _settings.Enabled ? _settings.Rules.Where(r => r.Enabled && r.Actions.Count > 0).ToList() : new();
 
         bool windowEvents = active.Any(r => TriggerRule.IsWindowEvent(r.Event));
+        bool locationEvents = active.Any(r => r.Event is TriggerEvent.WindowMaximized or TriggerEvent.WindowRestored);
+        if (_hooks.Count > 0 && locationEvents != _watchLocation) UnhookWindows();   // re-hook with or without location changes
+        _watchLocation = locationEvents;
         if (windowEvents && _hooks.Count == 0) HookWindows();
         if (!windowEvents && _hooks.Count > 0) UnhookWindows();
+
+        bool idleEvents = active.Any(r => r.Event is TriggerEvent.SystemIdle or TriggerEvent.SystemActive);
+        if (idleEvents) _idlePoll.Start(); else _idlePoll.Stop();
 
         bool processEvents = active.Any(r => r.Event is TriggerEvent.ProgramStarted or TriggerEvent.ProgramExited);
         if (processEvents && !_processPoll.IsEnabled) { _processes = SnapshotProcesses(); _processPoll.Start(); }
@@ -93,6 +108,7 @@ internal sealed class TriggerService : IDisposable
     {
         UnhookWindows();
         _processPoll.Stop();
+        _idlePoll.Stop();
         foreach (var t in _ruleTimers) t.Stop();
         if (_systemEventsHooked)
         {
@@ -167,7 +183,8 @@ internal sealed class TriggerService : IDisposable
     private void PollProcesses()
     {
         var now = SnapshotProcesses();
-        var started = now.Where(p => !_processes.ContainsKey(p.Key)).Select(p => p.Value).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var startedPids = now.Where(p => !_processes.ContainsKey(p.Key)).ToList();
+        var started = startedPids.Select(p => p.Value).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var exited = _processes.Where(p => !now.ContainsKey(p.Key)).Select(p => p.Value)
             .Where(name => !now.Values.Contains(name, StringComparer.OrdinalIgnoreCase))   // the last instance ended
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -175,7 +192,14 @@ internal sealed class TriggerService : IDisposable
 
         foreach (var name in started)
             foreach (var rule in ActiveRules(TriggerEvent.ProgramStarted).Where(r => TextMatch.Name(r.ProcessName, name)))
+            {
+                // With a command-line filter, one of the new processes of that name must match it.
+                if (!string.IsNullOrWhiteSpace(rule.CommandLine) &&
+                    !startedPids.Where(p => string.Equals(p.Value, name, StringComparison.OrdinalIgnoreCase))
+                        .Any(p => TextMatch.Title(rule.CommandLine, ProcessInfo.CommandLine(p.Key))))
+                    continue;
                 _ = RunAsync(rule, IntPtr.Zero);
+            }
         foreach (var name in exited)
             foreach (var rule in ActiveRules(TriggerEvent.ProgramExited).Where(r => TextMatch.Name(r.ProcessName, name)))
                 _ = RunAsync(rule, IntPtr.Zero);
@@ -192,6 +216,8 @@ internal sealed class TriggerService : IDisposable
         Add(EVENT_SYSTEM_FOREGROUND);
         Add(EVENT_SYSTEM_MINIMIZESTART);
         Add(EVENT_OBJECT_DESTROY);
+        Add(EVENT_SYSTEM_MINIMIZEEND);
+        if (_watchLocation) Add(EVENT_OBJECT_LOCATIONCHANGE);
     }
 
     private void UnhookWindows()
@@ -232,9 +258,19 @@ internal sealed class TriggerService : IDisposable
                     if (!_windows.ContainsKey(hwnd) && IsOrdinaryWindow(hwnd)) Remember(hwnd);
                     WindowEvent(TriggerEvent.WindowMinimized, hwnd);
                     break;
+                case EVENT_SYSTEM_MINIMIZEEND:
+                    if (_windows.ContainsKey(hwnd)) WindowEvent(TriggerEvent.WindowRestored, hwnd);
+                    break;
+                case EVENT_OBJECT_LOCATIONCHANGE:
+                    if (!_windows.ContainsKey(hwnd)) return;
+                    bool zoomed = IsZoomed(hwnd);
+                    if (zoomed && _zoomed.Add(hwnd)) WindowEvent(TriggerEvent.WindowMaximized, hwnd);
+                    else if (!zoomed && _zoomed.Remove(hwnd) && !IsIconic(hwnd)) WindowEvent(TriggerEvent.WindowRestored, hwnd);
+                    break;
                 case EVENT_OBJECT_DESTROY:
                     if (_windows.ContainsKey(hwnd)) WindowEvent(TriggerEvent.WindowClosed, hwnd);
                     _windows.Remove(hwnd);
+                    _zoomed.Remove(hwnd);
                     _waitingForTitle.Remove(hwnd);
                     _done.RemoveWhere(d => d.Window == hwnd);
                     break;
@@ -248,14 +284,52 @@ internal sealed class TriggerService : IDisposable
         if (!_windows.TryGetValue(hwnd, out var info)) return;
         foreach (var rule in ActiveRules(e))
         {
-            if (!rule.Matches(info.Process, info.Title, info.Class)) continue;
-            if ((rule.OncePerWindow || e == TriggerEvent.WindowOpened) && !_done.Add((rule.Id, hwnd))) continue;
+            if (!rule.Matches(info.Process, info.Title, info.Class, () => CommandLineOf(info.Pid))) continue;
+            bool once = e == TriggerEvent.WindowOpened || (rule.OncePerWindow && e is TriggerEvent.WindowFocused or TriggerEvent.WindowMinimized);
+            if (once && !_done.Add((rule.Id, hwnd))) continue;
             _ = RunAsync(rule, hwnd);
         }
     }
 
     private void Remember(IntPtr hwnd)
-        => _windows[hwnd] = new WindowInfo(ProcessNameOf(hwnd), WindowTools.Title(hwnd), WindowTools.ClassName(hwnd));
+    {
+        GetWindowThreadProcessId(hwnd, out uint pid);
+        _windows[hwnd] = new WindowInfo(ProcessNameOf(hwnd), WindowTools.Title(hwnd), WindowTools.ClassName(hwnd), (int)pid);
+        if (IsZoomed(hwnd)) _zoomed.Add(hwnd);
+    }
+
+    private string CommandLineOf(int pid)
+    {
+        if (_commandLines.TryGetValue(pid, out var line)) return line;
+        line = ProcessInfo.CommandLine(pid);
+        if (_commandLines.Count > 500) _commandLines.Clear();
+        return _commandLines[pid] = line;
+    }
+
+    // ── Idle ────────────────────────────────────────────────────────────────
+
+    /// <summary>Minutes without keyboard or mouse input, from GetLastInputInfo.</summary>
+    private static double IdleMinutes()
+    {
+        var info = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf<LASTINPUTINFO>() };
+        if (!GetLastInputInfo(ref info)) return 0;
+        return unchecked((uint)Environment.TickCount - info.dwTime) / 60000.0;
+    }
+
+    private void PollIdle()
+    {
+        double idle = IdleMinutes();
+        foreach (var rule in ActiveRules(TriggerEvent.SystemIdle))
+        {
+            if (idle >= rule.IdleMinutes && _idleFired.Add(rule.Id)) _ = RunAsync(rule, IntPtr.Zero);
+            else if (idle < rule.IdleMinutes) _idleFired.Remove(rule.Id);
+        }
+        foreach (var rule in ActiveRules(TriggerEvent.SystemActive))
+        {
+            if (idle >= rule.IdleMinutes) _wentIdle.Add(rule.Id);
+            else if (idle < 0.2 && _wentIdle.Remove(rule.Id)) _ = RunAsync(rule, IntPtr.Zero);
+        }
+    }
 
     private string ProcessNameOf(IntPtr hwnd)
     {
@@ -285,7 +359,9 @@ internal sealed class TriggerService : IDisposable
         if (!rule.HasWindowFilter) return result;
         EnumWindows((hwnd, _) =>
         {
-            if (IsOrdinaryWindow(hwnd) && rule.Matches(ProcessNameOf(hwnd), WindowTools.Title(hwnd), WindowTools.ClassName(hwnd)))
+            if (!IsOrdinaryWindow(hwnd)) return true;
+            GetWindowThreadProcessId(hwnd, out uint pid);
+            if (rule.Matches(ProcessNameOf(hwnd), WindowTools.Title(hwnd), WindowTools.ClassName(hwnd), () => CommandLineOf((int)pid)))
                 result.Add(hwnd);
             return true;
         }, IntPtr.Zero);
@@ -387,6 +463,15 @@ internal sealed class TriggerService : IDisposable
             case TriggerActionType.HideToTray: App.TrayHideService.Hide(hwnd); break;
             case TriggerActionType.Close: PostMessage(hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero); break;
 
+            case TriggerActionType.TurnMonitorOff:
+                if (FindMonitorExact(a, monitors) is { } off) MonitorPower.TurnOff(off);
+                break;
+            case TriggerActionType.TurnMonitorOn:
+                if (MonitorPower.FindTurnedOff(a.Monitor, a.MonitorName) is { } on) MonitorPower.TurnOn(on);
+                break;
+            case TriggerActionType.MakeMainMonitor:
+                if (FindMonitorExact(a, monitors) is { } main) MonitorPower.MakePrimary(main);
+                break;
             case TriggerActionType.ApplyDisplayProfile:
                 if (!string.IsNullOrWhiteSpace(a.Text)) App.MonitorProfileService.ApplyProfile(a.Text);
                 break;
@@ -428,6 +513,11 @@ internal sealed class TriggerService : IDisposable
            ?? monitors.FirstOrDefault(m => !string.IsNullOrEmpty(a.MonitorName) && m.FriendlyName == a.MonitorName)
            ?? monitors.FirstOrDefault(m => m.IsPrimary);
 
+    /// <summary>Like <see cref="FindMonitor"/>, but without falling back to the primary monitor (turning off the wrong monitor would be bad).</summary>
+    private static MonitorInfo? FindMonitorExact(TriggerAction a, List<MonitorInfo> monitors)
+        => monitors.FirstOrDefault(m => MonitorKey.For(m) == a.Monitor)
+           ?? monitors.FirstOrDefault(m => !string.IsNullOrEmpty(a.MonitorName) && m.FriendlyName == a.MonitorName);
+
     private static void Log(string message)
     {
         Debug.WriteLine($"[Triggers] {message}");
@@ -457,10 +547,15 @@ internal sealed class TriggerService : IDisposable
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int cmd);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern bool GetLastInputInfo(ref LASTINPUTINFO info);
+    [StructLayout(LayoutKind.Sequential)] private struct LASTINPUTINFO { public uint cbSize, dwTime; }
 
     [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
 
-    private const uint EVENT_SYSTEM_FOREGROUND = 0x0003, EVENT_SYSTEM_MINIMIZESTART = 0x0016;
+    private const uint EVENT_SYSTEM_FOREGROUND = 0x0003, EVENT_SYSTEM_MINIMIZESTART = 0x0016, EVENT_SYSTEM_MINIMIZEEND = 0x0017;
+    private const uint EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
     private const uint EVENT_OBJECT_DESTROY = 0x8001, EVENT_OBJECT_SHOW = 0x8002, EVENT_OBJECT_NAMECHANGE = 0x800C;
     private const uint WINEVENT_OUTOFCONTEXT = 0, WINEVENT_SKIPOWNPROCESS = 2;
     private const int OBJID_WINDOW = 0;

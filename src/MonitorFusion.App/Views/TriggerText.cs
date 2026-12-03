@@ -11,6 +11,8 @@ internal static class TriggerText
         (TriggerEvent.WindowFocused, "A window becomes active"),
         (TriggerEvent.WindowMinimized, "A window is minimized"),
         (TriggerEvent.WindowClosed, "A window closes"),
+        (TriggerEvent.WindowMaximized, "A window is maximized"),
+        (TriggerEvent.WindowRestored, "A window is restored"),
         (TriggerEvent.ProgramStarted, "A program starts"),
         (TriggerEvent.ProgramExited, "A program exits"),
         (TriggerEvent.DisplayChanged, "The displays change"),
@@ -20,6 +22,8 @@ internal static class TriggerText
         (TriggerEvent.DesktopLocked, "The desktop is locked"),
         (TriggerEvent.MonitorFusionStarted, "MonitorFusion starts"),
         (TriggerEvent.Timer, "Every few minutes"),
+        (TriggerEvent.SystemIdle, "The PC has been idle for a while"),
+        (TriggerEvent.SystemActive, "The PC is used again after being idle"),
     };
 
     public static readonly (TriggerActionType Type, string Name)[] Actions =
@@ -39,6 +43,9 @@ internal static class TriggerText
         (TriggerActionType.HideToTray, "Hide to the notification area"),
         (TriggerActionType.Close, "Close the window"),
         (TriggerActionType.Wait, "Wait"),
+        (TriggerActionType.TurnMonitorOff, "Turn a monitor off"),
+        (TriggerActionType.TurnMonitorOn, "Turn a monitor on"),
+        (TriggerActionType.MakeMainMonitor, "Make a monitor the main one"),
         (TriggerActionType.ApplyDisplayProfile, "Apply a display profile"),
         (TriggerActionType.SetSoundOutput, "Switch the sound output"),
         (TriggerActionType.RestoreDesktopIcons, "Restore desktop icons"),
@@ -58,7 +65,9 @@ internal static class TriggerText
         if (!string.IsNullOrWhiteSpace(rule.ProcessName)) filters.Add(rule.ProcessName);
         if (!string.IsNullOrWhiteSpace(rule.WindowTitle)) filters.Add($"“{rule.WindowTitle}”");
         if (!string.IsNullOrWhiteSpace(rule.WindowClass)) filters.Add(rule.WindowClass);
+        if (!string.IsNullOrWhiteSpace(rule.CommandLine)) filters.Add($"command line \u201c{rule.CommandLine}\u201d");
         if (rule.Event == TriggerEvent.Timer) filters.Add($"every {rule.TimerMinutes} min");
+        if (rule.Event is TriggerEvent.SystemIdle or TriggerEvent.SystemActive) filters.Add($"{rule.IdleMinutes} min");
         if (rule.Event == TriggerEvent.DisplayProfileApplied && !string.IsNullOrWhiteSpace(rule.DisplayProfile)) filters.Add(rule.DisplayProfile);
 
         string when = EventName(rule.Event) + (filters.Count > 0 ? " · " + string.Join(", ", filters) : string.Empty);
@@ -71,6 +80,9 @@ internal static class TriggerText
         TriggerActionType.MoveToPart => $"part {a.Number} of {Monitor(a)}",
         TriggerActionType.MoveToZone => $"zone {a.Number} of {Monitor(a)}",
         TriggerActionType.MoveToMonitor => $"move to {Monitor(a)}",
+        TriggerActionType.TurnMonitorOff => $"turn {Monitor(a)} off",
+        TriggerActionType.TurnMonitorOn => $"turn {Monitor(a)} on",
+        TriggerActionType.MakeMainMonitor => $"{Monitor(a)} as main monitor",
         TriggerActionType.SetPosition => $"{a.Width} × {a.Height} at {a.X}, {a.Y} on {Monitor(a)}",
         TriggerActionType.SetOpacity => $"{a.Number} % opaque",
         TriggerActionType.Wait => $"wait {a.Number} ms",

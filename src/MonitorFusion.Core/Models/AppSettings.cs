@@ -48,6 +48,9 @@ public class AppSettings
     /// <summary>How the cursor moves between monitors.</summary>
     public MouseSettings Mouse { get; set; } = new();
 
+    /// <summary>Monitors turned off from MonitorFusion, with what is needed to turn them on again.</summary>
+    public List<TurnedOffMonitor> TurnedOffMonitors { get; set; } = new();
+
     /// <summary>Space kept free along monitor edges, keyed by <see cref="MonitorKey.For"/>.</summary>
     public Dictionary<string, MonitorMargins> MonitorMargins { get; set; } = new();
 
@@ -74,6 +77,19 @@ public class DisplayRestoreSettings
     /// restored. Monitors can connect and disconnect several times while waking.
     /// </summary>
     public int SettleDelayMs { get; set; } = 2500;
+}
+
+/// <summary>A monitor detached from the desktop by MonitorFusion: its mode and position before.</summary>
+public class TurnedOffMonitor
+{
+    public string DeviceName { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string StableId { get; set; } = string.Empty;
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public int Frequency { get; set; }
+    public int X { get; set; }
+    public int Y { get; set; }
 }
 
 public class RemoteSettings
@@ -310,6 +326,14 @@ public class TaskbarSettings
 public class FadingSettings
 {
     public bool Enabled { get; set; } = false;
-    public double Opacity { get; set; } = 0.7; // 0.0 (clear) to 1.0 (black)
-    public string Mode { get; set; } = "InactiveMonitors"; // "InactiveMonitors", "AllExceptActiveWindow"
+    public double Opacity { get; set; } = 0.7; // 0.0 (clear) to 1.0 (full colour)
+
+    /// <summary>"InactiveMonitors": monitors without the active window; "ChosenMonitors": always the chosen monitors.</summary>
+    public string Mode { get; set; } = "InactiveMonitors";
+
+    /// <summary>Dimming colour as #RRGGBB.</summary>
+    public string Color { get; set; } = "#000000";
+
+    /// <summary>Monitors that may be dimmed (<see cref="MonitorKey.For"/>); empty = every monitor.</summary>
+    public List<string> Monitors { get; set; } = new();
 }
