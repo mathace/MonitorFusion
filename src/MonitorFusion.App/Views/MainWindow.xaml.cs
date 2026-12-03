@@ -324,6 +324,43 @@ public partial class MainWindow : FluentWindow
     // CDS_TEST results per monitor and mode; modes do not change while the app runs.
     private readonly Dictionary<string, bool> _modeTestCache = new();
 
+    // ── Updates ─────────────────────────────────────────────────────────────
+
+    /// <summary>A newer release found by the daily check (shown on the Settings page and in the tray menu).</summary>
+    internal static UpdateInfo? AvailableUpdate { get; set; }
+
+    /// <summary>Half a minute after start, and at most once a day, asks GitHub for a newer release.</summary>
+    internal void ScheduleUpdateCheck()
+    {
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        timer.Tick += async (_, _) =>
+        {
+            timer.Stop();
+            var settings = App.SettingsService.Load();
+            if (!settings.General.CheckForUpdates || DateTime.Now - settings.General.LastUpdateCheck < TimeSpan.FromDays(1)) return;
+            try
+            {
+                var update = await UpdateService.CheckAsync();
+                settings = App.SettingsService.Load();
+                settings.General.LastUpdateCheck = DateTime.Now;
+                App.SettingsService.Save(settings);
+                if (update == null) return;
+                AvailableUpdate = update;
+                Notify("Update available", $"MonitorFusion {update.Version} is out. Install it from the tray menu or Settings.");
+            }
+            catch { /* offline: try again tomorrow */ }
+        };
+        timer.Start();
+    }
+
+    private async void InstallUpdateFromTray()
+    {
+        if (AvailableUpdate is not { } update) return;
+        Notify("Updating MonitorFusion", $"Downloading version {update.Version}…");
+        try { await UpdateService.InstallAsync(update); }
+        catch (Exception ex) { TrayIcon.ShowBalloonTip("Update failed", ex.Message, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning); }
+    }
+
     private void ReportMonitorChange(string title, (bool Ok, string Message) result)
         => TrayIcon.ShowBalloonTip(title, result.Message,
             result.Ok ? Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Info : Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
@@ -337,10 +374,14 @@ public partial class MainWindow : FluentWindow
         RefreshAudioMenu();
         RefreshDesktopIconsMenu();
         ShowHiddenWindowsItem.Visibility = App.TrayHideService.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateItem.Visibility = AvailableUpdate != null ? Visibility.Visible : Visibility.Collapsed;
+        if (AvailableUpdate != null) UpdateItem.Header = $"Install update {AvailableUpdate.Version}";
         ShowHiddenWindowsItem.Header = $"Show hidden windows ({App.TrayHideService.Count})";
     }
 
     private void ShowHiddenWindows_Click(object sender, RoutedEventArgs e) => App.TrayHideService.ShowAll();
+
+    private void InstallUpdate_Click(object sender, RoutedEventArgs e) => InstallUpdateFromTray();
 
     // ── Mouse, sound and desktop icons ─────────────────────────────────────
 

@@ -77,6 +77,13 @@ public partial class App : Application
             TrayHideService?.EmergencyShowAll();   // never leave windows hidden
         };
 
+        // A restart (after an import, or "Restart now") waits for the old copy to exit first.
+        int wait = Array.IndexOf(e.Args, "--wait-for");
+        if (wait >= 0 && wait + 1 < e.Args.Length && int.TryParse(e.Args[wait + 1], out int oldPid))
+        {
+            try { System.Diagnostics.Process.GetProcessById(oldPid).WaitForExit(15000); } catch { }
+        }
+
         // Ensure only one instance runs
         _singleInstanceMutex = new Mutex(true, MutexName, out bool createdNew);
         _ownsMutex = createdNew;
@@ -188,6 +195,7 @@ public partial class App : Application
         MainWindow = mainWindow;
         mainWindow.InitializeBackgroundServices();   // hotkeys and hooks work while hidden in the tray
         mainWindow.HookTriggerNotifications();
+        mainWindow.ScheduleUpdateCheck();
         TriggerService.Start();                      // after the tray icon exists: triggers can show notifications
         if (!settings.General.StartMinimized)
             mainWindow.Show();
