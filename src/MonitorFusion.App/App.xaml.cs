@@ -40,6 +40,7 @@ public partial class App : Application
     internal static TriggerService TriggerService { get; private set; } = null!;
     internal static AltTabService AltTabService { get; private set; } = null!;
     internal static RemoteControlService RemoteControlService { get; private set; } = null!;
+    internal static ScreenSaverService ScreenSaverService { get; private set; } = null!;
 
     // Shared log directory used by crash handlers (created on first use)
     private static string LogDir =>
@@ -137,6 +138,9 @@ public partial class App : Application
         // Load settings
         var settings = SettingsService.Load();
 
+        // Colours, gradients, Bing and web pictures, system information on the wallpaper.
+        WallpaperExtras.Install();
+
         if (settings.WallpaperProfiles.Count > 0)
         {
             var profile = settings.WallpaperProfiles.Find(p => p.Name == settings.ActiveWallpaperProfile);
@@ -175,6 +179,8 @@ public partial class App : Application
         AltTabService.Configure(settings.WindowTools);
         RemoteControlService = new RemoteControlService(SettingsService);
         RemoteControlService.Configure();
+        ScreenSaverService = new ScreenSaverService(MonitorService);
+        ScreenSaverService.Configure(settings.ScreenSaver);
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(() =>
         {
             MarginService.Apply();
@@ -266,6 +272,7 @@ public partial class App : Application
         TriggerService?.Dispose();
         AltTabService?.Dispose();
         RemoteControlService?.Dispose();
+        ScreenSaverService?.Dispose();
         TrayHideService?.Dispose();   // hidden windows come back
         WindowTools.RestoreAll();     // no window stays see-through or rolled up
         _activateEvent?.Dispose();

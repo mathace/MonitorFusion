@@ -36,6 +36,9 @@ public class AppSettings
     /// <summary>Monitors split into parts that maximized windows fill like separate screens.</summary>
     public MonitorSplitSettings Split { get; set; } = new();
 
+    /// <summary>MonitorFusion's own screen saver, different on each monitor.</summary>
+    public ScreenSaverSettings ScreenSaver { get; set; } = new();
+
     /// <summary>Control MonitorFusion from a phone's browser on the home network.</summary>
     public RemoteSettings Remote { get; set; } = new();
 
@@ -90,6 +93,35 @@ public class TurnedOffMonitor
     public int Frequency { get; set; }
     public int X { get; set; }
     public int Y { get; set; }
+}
+
+public class ScreenSaverSettings
+{
+    public bool Enabled { get; set; }
+
+    /// <summary>Starts after this many minutes without keyboard or mouse input.</summary>
+    public int IdleMinutes { get; set; } = 10;
+
+    /// <summary>Lock the PC when the screen saver ends.</summary>
+    public bool LockWhenItEnds { get; set; }
+
+    /// <summary>Do not start while a full-screen program (video, game, presentation) is in front.</summary>
+    public bool SkipWhenFullScreen { get; set; } = true;
+
+    /// <summary>What each monitor shows, keyed by <see cref="MonitorKey.For"/>; monitors not listed show the clock.</summary>
+    public Dictionary<string, ScreenSaverMonitor> Monitors { get; set; } = new();
+}
+
+public enum ScreenSaverKind { Clock, Black, Slideshow, DimmedDesktop, Nothing }
+
+public class ScreenSaverMonitor
+{
+    public ScreenSaverKind Kind { get; set; } = ScreenSaverKind.Clock;
+
+    /// <summary>Folder of pictures for <see cref="ScreenSaverKind.Slideshow"/>.</summary>
+    public string Folder { get; set; } = string.Empty;
+
+    public int SlideSeconds { get; set; } = 10;
 }
 
 public class RemoteSettings

@@ -39,6 +39,7 @@
                     <MenuItem Header="Sound output" x:Name="AudioMenu" />
                     <MenuItem Header="Desktop icons" x:Name="DesktopIconsMenu" />
                     <MenuItem Header="Toggle focus mode" Click="ToggleFocusMode_Click" />
+                    <MenuItem Header="Start screen saver" Click="StartScreenSaver_Click" />
                     <MenuItem x:Name="UpdateItem" Header="Install update" Click="InstallUpdate_Click" Visibility="Collapsed" FontWeight="SemiBold" />
                     <MenuItem x:Name="ShowHiddenWindowsItem" Header="Show hidden windows" Click="ShowHiddenWindows_Click" Visibility="Collapsed" />
                     <Separator />

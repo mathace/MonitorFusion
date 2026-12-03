@@ -21,6 +21,7 @@ public partial class WallpaperSettingsView : UserControl
         SizingCombo.ItemsSource = Enum.GetValues(typeof(WallpaperSizing));
         
         LoadSettings();
+        RefreshLockScreen();
     }
 
     private void LoadSettings()
@@ -75,10 +76,94 @@ public partial class WallpaperSettingsView : UserControl
         SepiaCheck.IsChecked = config.Adjustments.Sepia;
         InvertCheck.IsChecked = config.Adjustments.Invert;
 
-        SetPreviewImage(config.Source);
         RemovePictureButton.IsEnabled = !string.IsNullOrEmpty(config.Source);
 
+        SourceKindCombo.SelectedItem = SourceKindCombo.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == config.SourceKind.ToString());
+        Colour1Box.Text = config.Color1;
+        Colour2Box.Text = config.Color2;
+        GradientCombo.SelectedItem = GradientCombo.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == config.Gradient.ToString());
+        UrlBox.Text = config.Url;
+        RefreshBox.Text = config.RefreshMinutes.ToString();
+        SystemInfoCheck.IsChecked = config.ShowSystemInfo;
+        CornerCombo.SelectedItem = CornerCombo.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == config.SystemInfoCorner.ToString());
+        ShowSourcePanels(config);
+
         _isInitializing = false;
+    }
+
+    // ── Picture sources other than files ────────────────────────────────────
+
+    private WallpaperMonitorConfig? CurrentConfig()
+        => _selectedMonitor != null && MonitorKey.TryGetAndMigrate(_currentProfile.Monitors, _selectedMonitor, out var c) ? c : null;
+
+    private void ShowSourcePanels(WallpaperMonitorConfig config)
+    {
+        var kind = config.SourceKind;
+        PictureButtons.Visibility = kind == WallpaperSourceKind.Picture ? Visibility.Visible : Visibility.Collapsed;
+        ColourPanel.Visibility = kind is WallpaperSourceKind.SolidColor or WallpaperSourceKind.Gradient ? Visibility.Visible : Visibility.Collapsed;
+        Colour2Box.Visibility = GradientCombo.Visibility = kind == WallpaperSourceKind.Gradient ? Visibility.Visible : Visibility.Collapsed;
+        UrlPanel.Visibility = kind == WallpaperSourceKind.WebAddress ? Visibility.Visible : Visibility.Collapsed;
+        BingHint.Visibility = kind == WallpaperSourceKind.BingDaily ? Visibility.Visible : Visibility.Collapsed;
+        RefreshPreview(config);
+    }
+
+    private void RefreshPreview(WallpaperMonitorConfig config)
+    {
+        if (_selectedMonitor == null) return;
+        if (config.SourceKind == WallpaperSourceKind.Picture) { SetPreviewImage(config.Source); return; }
+        SetPreviewImage(Services.WallpaperExtras.Resolve(config, _selectedMonitor));
+        if (ImagePreview.Source == null)
+            ImagePreviewPlaceholder.Text = config.SourceKind == WallpaperSourceKind.WebAddress && string.IsNullOrWhiteSpace(config.Url)
+                ? "Enter a web address" : "Downloading…";
+    }
+
+    private async Task DownloadAndPreviewAsync(WallpaperMonitorConfig config)
+    {
+        PersistProfile();
+        try { await Services.WallpaperExtras.RefreshAsync(force: false); }
+        catch (Exception ex) { ShowStatus("Could not download the picture", ex.Message, Wpf.Ui.Controls.InfoBarSeverity.Warning); }
+        RefreshPreview(config);
+    }
+
+    private async void SourceKind_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing || CurrentConfig() is not { } config || SourceKindCombo.SelectedItem is not ComboBoxItem { Tag: string tag }) return;
+        config.SourceKind = Enum.Parse<WallpaperSourceKind>(tag);
+        ShowSourcePanels(config);
+        if (config.SourceKind is WallpaperSourceKind.BingDaily or WallpaperSourceKind.WebAddress)
+            await DownloadAndPreviewAsync(config);
+    }
+
+    private void ColourBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter) ColourBox_Changed(sender, e);
+    }
+
+    private void ColourBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing || CurrentConfig() is not { } config) return;
+        static string? Valid(string text)
+        {
+            string hex = text.Trim().StartsWith('#') ? text.Trim() : "#" + text.Trim();
+            return System.Text.RegularExpressions.Regex.IsMatch(hex, "^#[0-9A-Fa-f]{6}$") ? hex.ToUpperInvariant() : null;
+        }
+        config.Color1 = Valid(Colour1Box.Text) ?? config.Color1;
+        config.Color2 = Valid(Colour2Box.Text) ?? config.Color2;
+        Colour1Box.Text = config.Color1;
+        Colour2Box.Text = config.Color2;
+        RefreshPreview(config);
+    }
+
+    private async void Url_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing || CurrentConfig() is not { } config) return;
+        string url = UrlBox.Text.Trim();
+        int minutes = int.TryParse(RefreshBox.Text.Trim(), out int m) ? Math.Clamp(m, 5, 10080) : 60;
+        RefreshBox.Text = minutes.ToString();
+        if (url == config.Url && minutes == config.RefreshMinutes) return;
+        config.Url = url;
+        config.RefreshMinutes = minutes;
+        await DownloadAndPreviewAsync(config);
     }
 
     private void Setting_Changed(object sender, RoutedEventArgs e)
@@ -94,6 +179,10 @@ public partial class WallpaperSettingsView : UserControl
         config.Adjustments.Grayscale = GrayscaleCheck.IsChecked == true;
         config.Adjustments.Sepia = SepiaCheck.IsChecked == true;
         config.Adjustments.Invert = InvertCheck.IsChecked == true;
+        if (GradientCombo.SelectedItem is ComboBoxItem { Tag: string g }) config.Gradient = Enum.Parse<GradientDirection>(g);
+        config.ShowSystemInfo = SystemInfoCheck.IsChecked == true;
+        if (CornerCombo.SelectedItem is ComboBoxItem { Tag: string corner }) config.SystemInfoCorner = Enum.Parse<ScreenCorner>(corner);
+        if (ReferenceEquals(sender, GradientCombo)) RefreshPreview(config);
     }
 
     private void ImagePreview_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => ChooseImage();
@@ -190,6 +279,35 @@ public partial class WallpaperSettingsView : UserControl
         StatusBar.Title = "Copied to all monitors";
         StatusBar.Message = "Click Apply to set the wallpaper.";
         StatusBar.IsOpen = true;
+    }
+
+    // ── Lock screen ─────────────────────────────────────────────────────────
+
+    private void RefreshLockScreen()
+    {
+        string? current = Services.LockScreenImage.Current;
+        LockScreenText.Text = current == null
+            ? "Windows chooses the picture. Setting one here needs administrator approval and Windows Pro."
+            : $"Set by MonitorFusion: {System.IO.Path.GetFileName(current)}";
+        LockScreenResetButton.IsEnabled = current != null;
+    }
+
+    private void LockScreenChoose_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Title = "Lock screen picture", Filter = "Pictures|*.jpg;*.jpeg;*.png;*.bmp" };
+        if (dialog.ShowDialog() != true) return;
+        if (Services.LockScreenImage.Set(dialog.FileName))
+            ShowStatus("Lock screen picture set", "Press Win+L to see it.");
+        else
+            ShowStatus("Lock screen not changed", "Windows did not give administrator approval.", Wpf.Ui.Controls.InfoBarSeverity.Warning);
+        RefreshLockScreen();
+    }
+
+    private void LockScreenReset_Click(object sender, RoutedEventArgs e)
+    {
+        if (!Services.LockScreenImage.Remove())
+            ShowStatus("Lock screen not changed", "Windows did not give administrator approval.", Wpf.Ui.Controls.InfoBarSeverity.Warning);
+        RefreshLockScreen();
     }
 
     /// <summary>Saves the wallpaper profile without applying it.</summary>
