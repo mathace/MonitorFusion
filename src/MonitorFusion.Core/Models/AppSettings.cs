@@ -30,8 +30,11 @@ public class AppSettings
     /// <summary>User-defined monitor labels keyed by <see cref="MonitorKey.For"/>; older entries use DeviceId (e.g. \\.\DISPLAY1 → "Gaming Monitor")</summary>
     public Dictionary<string, string> MonitorNicknames { get; set; } = new();
 
-    /// <summary>Zone layout settings — virtual monitor splitting</summary>
+    /// <summary>Zone layout settings (snapping windows into zones)</summary>
     public ZoneSettings Zones { get; set; } = new();
+
+    /// <summary>Monitors split into parts that maximized windows fill like separate screens.</summary>
+    public MonitorSplitSettings Split { get; set; } = new();
 
     /// <summary>Put windows back after a monitor sleeps/wakes or is replugged.</summary>
     public DisplayRestoreSettings DisplayRestore { get; set; } = new();

@@ -28,6 +28,7 @@ Download **MonitorFusion-Setup-x.y.z.exe** from the [latest release](https://git
 | Feature | What it does |
 |---------|--------------|
 | **Zones** | Split each monitor into zones (templates for 32:9 included). Drag a window over a zone to snap it in; hold **Ctrl** while dragging to cover several zones; adjustable space between windows. |
+| **Split monitors** | Divide a monitor into parts (e.g. 1 : 2 : 1) that act like separate screens: a maximized window fills only its part. Maximize again to put it back; hold **Shift** to fill the whole monitor. |
 | **Zone hotkeys** | **Ctrl+Alt+Win+arrows** move the active window to the neighbouring zone, across monitors. |
 | **Window restore after a monitor reconnects** | Remembers where windows are. When a monitor sleeps or is unplugged and Windows moves its windows away, they go back as soon as it returns. |
 | **Quick resolution switching** | Tray icon → Display: switch a monitor's mode (e.g. 7680 × 2160 ↔ 5120 × 1440) with a 15-second "keep these settings?" safety revert. |
@@ -89,6 +90,7 @@ MonitorFusion.App    — WPF application (WPF-UI Fluent controls), tray icon, ov
 | `WindowManagementService` | Moving, snapping, centering windows by their visible frame |
 | `WindowPlacementHelper` | Places windows by their visible frame (DWM), across DPI changes |
 | `ZoneService` / `ZoneNavigator` / `ZoneSpan` / `ZoneGap` | Zone snapping, keyboard navigation, multi-zone spans, spacing |
+| `SplitMaximizeService` | Maximized windows fill one part of a split monitor |
 | `DisplayRestoreService` / `WindowLayoutSnapshotter` | Window restore after a monitor reconnects |
 | `MonitorProfileService` / `DisplayModeChoices` | Display profiles and quick resolution switching |
 | `WallpaperService` / `WicImageProcessor` | Per-monitor wallpapers and image adjustments (Windows Imaging Component) |

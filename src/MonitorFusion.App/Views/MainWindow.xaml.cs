@@ -26,6 +26,7 @@ public partial class MainWindow : FluentWindow
         new("monitors",  "Monitors",          SymbolRegular.Desktop24,            () => new MonitorsView()),
         new("profiles",  "Display profiles",  SymbolRegular.DesktopEdit24,        () => new MonitorProfileSettingsView()),
         new("zones",     "Zones",             SymbolRegular.BoardSplit24,         () => new ZoneLayoutEditorView()),
+        new("split",     "Split monitors",    SymbolRegular.SplitVertical24,      () => new SplitSettingsView()),
         new("snapping",  "Window snapping",   SymbolRegular.ArrowMinimize24,      () => new SnappingSettingsView()),
         new("layouts",   "Window layouts",    SymbolRegular.WindowApps24,         () => new WindowLayoutsView()),
         new("hotkeys",   "Hotkeys",           SymbolRegular.Keyboard24,           () => new HotkeySettingsView()),

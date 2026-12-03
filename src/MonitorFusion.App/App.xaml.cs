@@ -31,6 +31,7 @@ public partial class App : Application
     public static FadingService FadingService { get; private set; } = null!;
     public static ZoneService ZoneService { get; private set; } = null!;
     public static DisplayRestoreService DisplayRestoreService { get; private set; } = null!;
+    public static SplitMaximizeService SplitService { get; private set; } = null!;
 
     // Shared log directory used by crash handlers (created on first use)
     private static string LogDir =>
@@ -107,6 +108,7 @@ public partial class App : Application
         FadingService = new FadingService(MonitorService, SettingsService);
         ZoneService = new ZoneService(MonitorService, SettingsService);
         DisplayRestoreService = new DisplayRestoreService(MonitorService, SettingsService);
+        SplitService = new SplitMaximizeService(MonitorService, () => SettingsService.Load().Split);
 
         // Load settings
         var settings = SettingsService.Load();
@@ -137,6 +139,11 @@ public partial class App : Application
         // Start() checks the Enabled setting itself.
         DisplayRestoreService.Start();
 
+        // Maximized windows fill one part of a split monitor. Monitor positions change with
+        // resolution switches and monitors waking up, so the parts are worked out again then.
+        SplitService.Start();
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(SplitService.Reload);
+
         // Match the Windows light/dark theme and accent colour.
         Wpf.Ui.Appearance.ApplicationThemeManager.ApplySystemTheme();
 
@@ -166,6 +173,7 @@ public partial class App : Application
         FadingService?.Stop();
         ZoneService?.Stop();
         DisplayRestoreService?.Stop();
+        SplitService?.Stop();
         _activateEvent?.Dispose();
         if (_ownsMutex) _singleInstanceMutex?.ReleaseMutex();
         _singleInstanceMutex?.Dispose();

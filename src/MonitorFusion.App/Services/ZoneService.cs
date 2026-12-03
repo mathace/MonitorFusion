@@ -322,18 +322,26 @@ public class ZoneService : IDisposable
         WindowPlacementHelper.MoveToVisibleRect(hwnd, z.Left, z.Top, z.Width, z.Height);
     }
 
-    /// <summary>Every zone of every monitor in physical pixels (whole work area for monitors without zones).</summary>
+    /// <summary>
+    /// Every zone of every monitor in physical pixels. A monitor without zones contributes the
+    /// parts it is split into, or its whole work area when it is not split either.
+    /// </summary>
     internal List<ScreenRect> GetAllZoneRects(List<MonitorInfo> monitors, out List<MonitorInfo> owners)
     {
         var result = new List<ScreenRect>();
         owners = new List<MonitorInfo>();
+        var split = _settingsService.Load().Split;
         foreach (var monitor in monitors)
         {
             var layout = GetLayoutForMonitor(monitor, monitors);
             if (layout == null || layout.Zones.Count == 0)
             {
-                result.Add(monitor.WorkArea);
-                owners.Add(monitor);
+                var parts = split.Enabled ? split.For(monitor)?.PartsIn(monitor.WorkArea) : null;
+                foreach (var part in parts ?? new List<ScreenRect> { monitor.WorkArea })
+                {
+                    result.Add(part);
+                    owners.Add(monitor);
+                }
                 continue;
             }
             foreach (var zone in layout.Zones)
